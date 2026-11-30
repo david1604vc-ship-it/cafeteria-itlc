@@ -56,10 +56,10 @@ body { font-family: 'DM Sans', sans-serif; background: #f8fdfe; overflow-x: hidd
 
 /* ── Main ── */
 .mn-main {
-  margin-left: 200px; flex: 1;
+  margin-left: calc(200px + max(0px, (100% - 1600px) / 2)); max-width: 1400px; flex: 1;
   transition: margin-left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
-.mn-main.collapsed { margin-left: 64px; }
+.mn-main.collapsed { margin-left: calc(64px + max(0px, (100% - 1464px) / 2)); }
 
 /* ── Sticky top ── */
 .mn-sticky {

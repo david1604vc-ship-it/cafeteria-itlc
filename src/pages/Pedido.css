@@ -40,7 +40,7 @@ body { font-family: 'DM Sans', sans-serif; background: #f8fdfe; }
 .pd-logout-label { font-size: 13px; }
 
 /* ── Main ── */
-.pd-main { margin-left: 200px; flex: 1; padding: 32px; }
+.pd-main { margin-left: calc(200px + max(0px, (100% - 1600px) / 2)); max-width: 1400px; flex: 1; padding: 32px; }
 
 /* ── Header ── */
 .pd-header {
@@ -193,6 +193,17 @@ body { font-family: 'DM Sans', sans-serif; background: #f8fdfe; }
 .pd-t-total-val { font-size: 20px; font-weight: 700; color: #00BCD4; }
 
 .pd-ticket-bottom { height: 10px; background: white; }
+
+/* ── Botón imprimir ── */
+.pd-imprimir-btn {
+  width: 100%; padding: 12px; background: #eef7f8; color: #0e7c86; border: 1.5px solid #bfe2e7;
+  border-radius: 12px; font-size: 13px; font-weight: 600;
+  font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.25s;
+  letter-spacing: 0.5px; margin-top: 10px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.pd-imprimir-btn:hover:not(:disabled) { background: #d9eef1; border-color: #00BCD4; }
+.pd-imprimir-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ── Botón pagar ── */
 .pd-pagar-btn {

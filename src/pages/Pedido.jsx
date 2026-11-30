@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import './Pedido.css'
 import { useCart } from '../context/CartContext'
+import { construirTicket } from '../utils/ticketEscPos'
+import { imprimirBytes } from '../utils/imprimirBluetooth'
 
 function Sidebar() {
   const navigate = useNavigate()
@@ -45,6 +47,7 @@ function Pedido() {
   const { carrito, cambiarCantidad, eliminarItem, vaciar } = useCart()
   const [ticketOpen, setTicketOpen] = useState(true)
   const [nota, setNota] = useState('')
+  const [imprimiendo, setImprimiendo] = useState(false)
 
   const total = carrito.reduce((a, b) => a + b.p * b.qty, 0)
 
@@ -56,6 +59,20 @@ function Pedido() {
 
   const continuarPago = () => {
     navigate('/pago', { state: { nota } })
+  }
+
+  const imprimir = async () => {
+    if (carrito.length === 0 || imprimiendo) return
+    setImprimiendo(true)
+    try {
+      const bytes = construirTicket({ folio, fecha, hora, nota, total, items: carrito })
+      await imprimirBytes(bytes)
+      alert('✅ Ticket enviado a la impresora')
+    } catch (err) {
+      alert('⚠️ ' + err.message)
+    } finally {
+      setImprimiendo(false)
+    }
   }
 
   return (
@@ -174,6 +191,14 @@ function Pedido() {
               <div className="pd-ticket-bottom"></div>
             </div>
 
+            <button
+              className="pd-imprimir-btn"
+              disabled={carrito.length === 0 || imprimiendo}
+              onClick={imprimir}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              {imprimiendo ? 'IMPRIMIENDO...' : 'IMPRIMIR TICKET'}
+            </button>
             <button
               className="pd-pagar-btn"
               disabled={carrito.length === 0}

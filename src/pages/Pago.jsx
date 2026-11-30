@@ -70,7 +70,16 @@ function Pago() {
         nota,
         metodo_pago: metodo,
       })
-      setUltimoPedido({ folio: res.data.folio, total: res.data.total, id_pedido: res.data.id_pedido, metodo })
+      setUltimoPedido({
+        folio: res.data.folio,
+        total: res.data.total,
+        id_pedido: res.data.id_pedido,
+        metodo,
+        nota,
+        items: carrito.map(it => ({ n: it.n, qty: it.qty, p: it.p })),
+        fecha: new Date().toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+        hora: new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }),
+      })
       vaciar()
       navigate('/pago-exitoso')
     } catch (err) {

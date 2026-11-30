@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cafetería 2 ITLC — Consultas BD (demo)</title>
+<style>
+  :root { --brown:#5d3a1a; --coffee:#8b5a2b; --orange:#e87a1e; --cream:#faf3e4; --dark:#26180c; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "Segoe UI", Arial, sans-serif; background: var(--cream); color: var(--dark); padding: 24px; }
+  header { text-align: center; padding: 18px 12px 8px; }
+  h1 { color: var(--brown); font-size: 1.7em; }
+  header p { color: var(--coffee); font-size: .95em; margin-top: 4px; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 14px; }
+  nav button { border: none; padding: 9px 18px; border-radius: 20px; cursor: pointer;
+    background: #fff; color: var(--brown); font-weight: 600; font-size: .9em; border: 1.5px solid var(--coffee); }
+  nav button.active { background: var(--orange); color: #fff; border-color: var(--orange); }
+  section { max-width: 900px; margin: 0 auto; display: none; }
+  section.active { display: block; }
+  .card { background: #fff; border: 1px solid #e8d9c3; border-radius: 12px; padding: 18px 20px; margin-bottom: 14px; }
+  .card h2 { color: var(--brown); font-size: 1.05em; margin-bottom: 6px; }
+  .card p.desc { color: #6b5f52; font-size: .92em; margin-bottom: 10px; }
+  pre { background: var(--dark); color: #ffe9c9; padding: 14px 16px; border-radius: 8px;
+    overflow-x: auto; font-size: .86em; line-height: 1.5; font-family: Consolas, Menlo, monospace; }
+  .expected { background: #f0f7f0; border-left: 4px solid #2e7d32; padding: 10px 14px;
+    border-radius: 6px; font-size: .9em; margin-top: 10px; color: #234d23; }
+  .check { display: inline-block; background: var(--orange); color: #fff; font-size: .72em;
+    font-weight: 700; padding: 3px 10px; border-radius: 12px; margin-bottom: 6px; letter-spacing: .04em; }
+  table { width: 100%; border-collapse: collapse; font-size: .9em; }
+  th { background: var(--brown); color: #fff; padding: 8px; text-align: left; }
+  td { background: #fff; padding: 8px; border-bottom: 1px solid #eee; }
+  td:first-child { font-weight: 600; color: var(--brown); }
+  footer { text-align: center; color: #a89880; font-size: .8em; padding: 28px 0 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Cafetería 2 ITLC — Cobertura de consultas a la BD</h1>
+  <p>Base desplegada: <b>cafeteri_cafeteria</b> · MariaDB 10.6 en servidor E-nova · usuario de la API: <b>cafeteri_api</b></p>
+</header>
+
+<nav>
+  <button data-tab="r1" class="active">1 · Despliegue</button>
+  <button data-tab="r2">2 · Usuarios y privilegios</button>
+  <button data-tab="r3">3 · Características de la BD</button>
+  <button data-tab="r4">4 · Conectividad y permisos</button>
+  <button data-tab="qa">Preguntas del maestro</button>
+</nav>
+
+<section id="r1" class="active">
+  <div class="card">
+    <div class="check">ENTREGABLE 1</div>
+    <h2>¿Dónde se despliegó y cómo se importó?</h2>
+    <p class="desc">MariaDB 10.6.24 en el servidor E-nova Linux e-Pro. Se creó la BD, el usuario de la API y se importó el dump .sql por phpMyAdmin (cPanel).</p>
+    <pre>-- ¿Dónde y con qué versión?
+SELECT @@version, @@hostname;
+
+-- BD seleccionada: cafeteri_cafeteria
+SHOW TABLES;
+-- roles · usuarios · recuperacion_contrasena · categorias
+-- productos · promociones · pedidos · pedido_detalle · pagos</pre>
+    <div class="expected">✅ Esto comprueba que la BD existe en el servidor remoto con su esquema real importado.</div>
+  </div>
+</section>
+
+<section id="r2">
+  <div class="card">
+    <div class="check">ENTREGABLE 2</div>
+    <h2>Usuarios, roles y privilegios</h2>
+    <p class="desc">Nivel motor: un usuario dedicado con mínimo privilegio (sin root). Nivel app: tabla roles + token JWT que la API valida por ruta.</p>
+    <pre>GRANT ALL PRIVILEGES ON cafeteri_cafeteria.* TO 'cafeteri_api'@'%';
+
+SHOW GRANTS FOR 'cafeteri_api'@'%';
+
+-- Roles de la aplicación:
+SELECT * FROM roles;                -- 1 = admin, 2 = cliente
+
+-- Contraseñas: hash bcrypt, nunca texto plano
+SELECT id, LEFT(contrasena, 29) AS hash_bcrypt
+FROM usuarios LIMIT 3;</pre>
+    <div class="expected">✅ hash empieza con $2b$… — eso demuestra el cifrado bcrypt; y el GRANT muestra que la API solo controla ESTA base.</div>
+  </div>
+</section>
+
+<section id="r3">
+  <div class="card">
+    <div class="check">ENTREGABLE 3</div>
+    <h2>Características: InnoDB, ACID y utf8mb4</h2>
+    <p class="desc">Todo el negocio usa el motor InnoDB: pedidos y detalles atómicos, integridad por llaves foráneas.</p>
+    <pre>-- Motor de cada tabla:
+SELECT table_name, engine, table_collation
+FROM information_schema.tables
+WHERE table_schema = 'cafeteri_cafeteria';
+
+-- Tamaño de la BD en MB:
+SELECT ROUND(SUM(data_length+index_length)/1048576, 2) AS mb
+FROM information_schema.tables
+WHERE table_schema = 'cafeteri_cafeteria';</pre>
+    <div class="expected">✅ engine = InnoDB en todas; table_collation empieza con utf8mb4 (acentos/ñ/emojis); tamaño de pocos MB hoy.</div>
+  </div>
+  <div class="card">
+    <h2>Demo clásica: integridad referencial (TRATADA con InnoDB)</h2>
+    <pre>START TRANSACTION;
+INSERT INTO pedido_detalle (id_pedido, id_producto, cantidad, precio_unitario)
+VALUES (1, 999999, 1, 10.00);   -- producto inexistente
+ROLLBACK;</pre>
+    <div class="expected">✅ ERROR 1452 (foreign key constraint): la BD RECHAZA el detalle huérfano. «Es InnoDB protegiendo el negocio».</div>
+  </div>
+  <div class="card">
+    <h2>Demo ACID: pedido + detalle se guardan juntos o nada</h2>
+    <pre>START TRANSACTION;
+INSERT INTO pedidos (id_usuario, folio, estado, nota)
+VALUES (1, 'F-DEMO-001', 'pendiente', 'clase: demo ACID');
+SET @folio := LAST_INSERT_ID();
+INSERT INTO pedido_detalle (id_pedido, id_producto, cantidad, precio_unitario)
+VALUES (@folio, 1, 2, 45.00);
+COMMIT;   -- si fuera ROLLBACK, NINGUNA fila quedaría: eso es ACID</pre>
+    <div class="expected">✅ Con COMMIT, ambas filas aparecen; con ROLLBACK, ninguna. La API hace exactamente esto al pagar un pedido.</div>
+  </div>
+</section>
+
+<section id="r4">
+  <div class="card">
+    <div class="check">ENTREGABLE 4</div>
+    <h2>Conectividad de la aplicación (API → BD)</h2>
+    <p class="desc">Node.js + Express, driver mysql2, credenciales en .env del servidor: host localhost, usuario cafeteri_api. El navegador nunca ve la BD.</p>
+    <pre>-- Consulta que ejecuta el LOGIN de la app:
+SELECT u.id, u.telefono, r.nombre AS rol, u.contrasena
+FROM usuarios u JOIN roles r ON u.id_rol = r.id_rol
+WHERE u.telefono = '5500000000';
+-- En la API: bcrypt.compare(...) → si OK, genera el JWT con el rol</pre>
+    <div class="expected">✅ Devuelve el usuario y su rol → nace el token JWT de sesión.</div>
+  </div>
+  <div class="card">
+    <h2>Panel del administrador (JOIN de ventas)</h2>
+    <pre>SELECT p.estado, COUNT(*) AS pedidos,
+       SUM(d.cantidad * d.precio_unitario) AS total
+FROM pedidos p
+JOIN pedido_detalle d ON d.id_pedido = p.id_pedido
+GROUP BY p.estado;</pre>
+    <div class="expected">✅ Son las estadísticas que carga el panel admin (ventas, conteo por estado).</div>
+  </div>
+  <div class="card">
+    <h2>Comprobación de permisos por rol</h2>
+    <pre>INSERT INTO pedidos (folio, estado, id_usuario) VALUES (...);
+-- ejecutada por: cafeteri_api        → se inserta ✔
+-- intentada por un cliente sin JWT  → 401/403, sin JWT no llega siquiera a la BD
+-- intentada por un CLIENTE con JWT   → middleware verifica rol: rechaza ruta admin</pre>
+    <div class="expected">✅ Tres capas: usuario de BD con permiso limitado + JWT + rol validado por el backend.</div>
+  </div>
+</section>
+
+<section id="qa">
+  <table>
+    <tr><th>Pregunta</th><th>Respuesta corta</th></tr>
+    <tr><td>¿Cómo se conecta la app?</td><td>Driver mysql2 en Node.js, host localhost, usuario cafeteri_api, credenciales en .env — nunca el navegador directo.</td></tr>
+    <tr><td>¿SQL Injection?</td><td>Prepared statements parametrizados; la entrada del usuario nunca se concatena al SQL.</td></tr>
+    <tr><td>¿Y si se cae el servidor a mitad de un pedido?</td><td>InnoDB + transacción: o se guarda todo (pedido+detalle) o nada; la BDatura en un estado consistente.</td></tr>
+    <tr><td>¿Por qué MariaDB y no MySQL?</td><td>100 % compatible, incluida en el hosting (E-nova) y sin costo extra; el driver mysql2 funciona igual.</td></tr>
+    <tr><td>¿Respaldos?</td><td>Respaldo export .sql vía phpMyAdmin — con ellos el demo de la importación del despliegue.</td></tr>
+    <tr><td>¿Índices?</td><td>InnoDB indexa llaves primarias y foráneas por defecto; los JOIN del panel responden en ms.</td></tr>
+    <tr><td>¿Roles?</td><td>Motor: cafeteri_api limitado. App: tabla roles (admin/cliente); el JWT lleva el rol y el backend valida cada ruta.</td></tr>
+  </table>
+</section>
+
+<footer>Cafetería 2 ITLC · Seguimiento 2 · Las consultas completas (copiar/pegar) están en CONSULTAS-BD.sql</footer>
+
+<script>
+  document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll("nav button").forEach(x => x.classList.remove("active"));
+    document.querySelectorAll("section").forEach(s => s.classList.remove("active"));
+    b.classList.add("active");
+    document.getElementById(b.dataset.tab).classList.add("active");
+  }));
+</script>
+</body>
+</html>

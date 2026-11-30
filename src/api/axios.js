@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { resolverDemo } from '../demo/demoApi'
 
 // Normaliza la URL de la API: agrega /api si falta y quita slashes sobrantes
 const raw = (import.meta.env.VITE_API_URL || 'https://7cqf48gr-4000.usw3.devtunnels.ms/api').replace(/\/+$/, '')
@@ -16,5 +17,33 @@ api.interceptors.request.use((config) => {
   }
   return config
 })
+
+// MODO DEMO DE EMERGENCIA ---------------------------------------------------
+// Si el backend no responde (fallo de red o error 5xx), responde
+// con datos locales para que la app siga funcionando (p. ej. durante una
+// presentación). El backend real se usa siempre que sí conteste.
+api.interceptors.response.use(
+  (res) => res,
+  (error) => {
+    const config = error.config
+    const status = error.response?.status
+    // Con token demo, cualquier rechazo del backend real (401/403 incluso) activa
+    // el modo demo: ese token jamás será válido en el backend real.
+    const esTokenDemo = String(config?.headers?.Authorization || localStorage.getItem('token') || '').includes('token-demo')
+    const caidaApi = !error.response || status >= 500 || ((status === 401 || status === 403) && esTokenDemo)
+    if (!config || config.__demo || !caidaApi) return Promise.reject(error)
+    const respuesta = resolverDemo(config.method, config.url, config.data)
+    if (respuesta == null) return Promise.reject(error)
+    console.info(`[MODO DEMO] API no disponible (${String(config.method).toUpperCase()} ${config.url}) — usando datos locales.`)
+    config.__demo = true
+    return Promise.resolve({
+      data: respuesta,
+      status: 200,
+      statusText: 'DEMO',
+      headers: {},
+      config,
+    })
+  }
+)
 
 export default api

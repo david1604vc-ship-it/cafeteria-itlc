@@ -45,7 +45,7 @@ body { font-family: 'DM Sans', sans-serif; background: #f8fdfe; }
 .ad-logout:hover { background: rgba(255,255,255,0.15); }
 
 /* ── Main ── */
-.ad-main { margin-left: 200px; flex: 1; padding: 24px; }
+.ad-main { margin-left: calc(200px + max(0px, (100% - 1600px) / 2)); max-width: 1400px; flex: 1; padding: 24px; }
 
 /* ── Screens ── */
 .ad-screen { display: none; }
