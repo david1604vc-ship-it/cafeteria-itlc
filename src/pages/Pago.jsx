@@ -1,46 +1,11 @@
 import { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import api from '../api/axios'
+import ClienteSidebar from '../components/ClienteSidebar'
 import './Pedido.css'
 import './Pago.css'
 import { useCart } from '../context/CartContext'
 
-function Sidebar() {
-  const navigate = useNavigate()
-  return (
-    <div className="pd-sidebar">
-      <div className="pd-brand"><span className="pd-brand-icon">☕</span><span className="pd-brand-label">Cafetería</span></div>
-      <nav className="pd-nav">
-        <div className="pd-nav-item" onClick={() => navigate('/home')}>
-          <svg className="pd-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-          <span className="pd-nav-label">Inicio</span>
-        </div>
-        <div className="pd-nav-item" onClick={() => navigate('/menu')}>
-          <svg className="pd-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
-          <span className="pd-nav-label">Menú</span>
-        </div>
-        <div className="pd-nav-item" onClick={() => navigate('/pedido')}>
-          <svg className="pd-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
-          <span className="pd-nav-label">Pedidos</span>
-        </div>
-        <div className="pd-nav-item active">
-          <svg className="pd-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-          <span className="pd-nav-label">Pagos</span>
-        </div>
-        <div className="pd-nav-item">
-          <svg className="pd-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          <span className="pd-nav-label">Cuenta</span>
-        </div>
-      </nav>
-      <div className="pd-footer">
-        <div className="pd-logout" onClick={() => navigate('/')}>
-          <svg className="pd-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-          <span className="pd-logout-label">Salir</span>
-        </div>
-      </div>
-    </div>
-  )
-}
 
 function Pago() {
   const navigate = useNavigate()
@@ -91,7 +56,7 @@ function Pago() {
   if (carrito.length === 0) {
     return (
       <div className="pd-layout">
-        <Sidebar />
+        <ClienteSidebar variante="pd" activo="pagos" />
         <div className="pd-main">
           <div className="pd-header">
             <div>
@@ -115,7 +80,7 @@ function Pago() {
 
   return (
     <div className="pd-layout">
-      <Sidebar />
+      <ClienteSidebar variante="pd" activo="pagos" />
       <div className="pd-main">
 
         <div className="pd-header">

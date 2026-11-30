@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { resolverDemo } from '../demo/demoApi'
+import { cerrarSesion } from '../utils/sesion'
 
 // Normaliza la URL de la API: agrega /api si falta y quita slashes sobrantes
 const raw = (import.meta.env.VITE_API_URL || 'https://7cqf48gr-4000.usw3.devtunnels.ms/api').replace(/\/+$/, '')
@@ -50,6 +51,27 @@ api.interceptors.response.use(
       headers: {},
       config,
     })
+  }
+)
+
+// SESIÓN EXPIRADA ------------------------------------------------------------
+// Si el backend rechaza el token (expiró a las 8 h o es inválido), se cierra la
+// sesión y se regresa al login con un aviso, en vez de dejar pantallas rotas.
+// Las rutas /auth/* se excluyen: ahí un 401 es "contraseña incorrecta".
+api.interceptors.response.use(
+  (res) => res,
+  (error) => {
+    const status = error.response?.status
+    const url = String(error.config?.url || '')
+    const habiaSesion = Boolean(localStorage.getItem('token'))
+    if ((status === 401 || status === 403) && habiaSesion && !url.startsWith('/auth/')) {
+      const mensaje = String(error.response?.data?.mensaje || '')
+      // 403 "Acceso denegado" = sin permiso de admin, no es sesión vencida
+      if (status === 401 || mensaje === 'Token inválido') {
+        cerrarSesion('expirada')
+      }
+    }
+    return Promise.reject(error)
   }
 )
 

@@ -23,7 +23,11 @@ function Login() {
   // Login
   const [telefono, setTelefono] = useState('')
   const [password, setPassword] = useState('')
-  const [errorLogin, setErrorLogin] = useState('')
+  const [errorLogin, setErrorLogin] = useState(() =>
+    new URLSearchParams(window.location.search).get('motivo') === 'expirada'
+      ? 'Tu sesión expiró. Inicia sesión de nuevo.'
+      : ''
+  )
   const [loadingLogin, setLoadingLogin] = useState(false)
 
   // Registro

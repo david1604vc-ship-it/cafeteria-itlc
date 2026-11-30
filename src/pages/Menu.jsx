@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api/axios'
+import ClienteSidebar from '../components/ClienteSidebar'
 import './Menu.css'
 import { useScrollSidebar } from '../hooks/useScrollSidebar'
 import { useCart } from '../context/CartContext'
@@ -88,45 +89,6 @@ function CardHoriz({ prod, fav, onToggleFav, onAdd, rating, numResenas, onRate, 
   )
 }
 
-function Sidebar() {
-  const navigate = useNavigate()
-  return (
-    <div className="mn-sidebar" id="sidebar">
-      <div className="mn-brand">
-        <span className="mn-brand-icon">☕</span>
-        <span className="mn-brand-label">Cafetería</span>
-      </div>
-      <nav className="mn-nav">
-        <div className="mn-nav-item" data-label="Inicio" onClick={() => navigate('/home')}>
-          <svg className="mn-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-          <span className="mn-nav-label">Inicio</span>
-        </div>
-        <div className="mn-nav-item active" data-label="Menú">
-          <svg className="mn-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
-          <span className="mn-nav-label">Menú</span>
-        </div>
-        <div className="mn-nav-item" data-label="Pedidos" onClick={() => navigate('/pedido')}>
-          <svg className="mn-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
-          <span className="mn-nav-label">Pedidos</span>
-        </div>
-        <div className="mn-nav-item" data-label="Pagos" onClick={() => navigate('/pago')}>
-          <svg className="mn-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-          <span className="mn-nav-label">Pagos</span>
-        </div>
-        <div className="mn-nav-item" data-label="Cuenta">
-          <svg className="mn-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          <span className="mn-nav-label">Cuenta</span>
-        </div>
-      </nav>
-      <div className="mn-footer">
-        <div className="mn-logout" onClick={() => navigate('/')}>
-          <svg className="mn-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-          <span className="mn-logout-label">Salir</span>
-        </div>
-      </div>
-    </div>
-  )
-}
 
 // ── Página ────────────────────────────────────────────────────────────────
 
@@ -277,7 +239,7 @@ function Menu() {
   if (cargando) {
     return (
       <div className="mn-layout">
-        <Sidebar />
+        <ClienteSidebar variante="mn" activo="menu" />
         <div className="mn-main" id="main" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}>
           <div style={{ textAlign: 'center', color: '#9abdc1' }}>
             <div style={{ fontSize: '40px', marginBottom: '10px' }}>☕</div>
@@ -291,7 +253,7 @@ function Menu() {
   if (errorApi) {
     return (
       <div className="mn-layout">
-        <Sidebar />
+        <ClienteSidebar variante="mn" activo="menu" />
         <div className="mn-main" id="main" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}>
           <div style={{ textAlign: 'center', color: '#ef5350', padding: '20px' }}>
             <div style={{ fontSize: '40px', marginBottom: '10px' }}>⚠️</div>
@@ -305,7 +267,7 @@ function Menu() {
   if (resenasScreen && prodActivo) {
     return (
       <div className="mn-layout">
-        <Sidebar />
+        <ClienteSidebar variante="mn" activo="menu" />
         <div className="mn-main" id="main">
           <div className="mn-resenas-wrap">
             <div className="mn-back-btn" onClick={() => setResenasScreen(false)}>
@@ -377,7 +339,7 @@ function Menu() {
 
   return (
     <div className="mn-layout">
-      <Sidebar />
+      <ClienteSidebar variante="mn" activo="menu" />
       <div className="mn-main" id="main">
         <div className="mn-sticky">
           <div className="mn-toprow">
