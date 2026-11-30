@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import api from '../api/axios'
 import ClienteSidebar from '../components/ClienteSidebar'
+import { BarraAccionMovil } from '../components/BarraInferior'
 import './Pedido.css'
 import './Pago.css'
 import { useCart } from '../context/CartContext'
@@ -17,6 +18,7 @@ function Pago() {
   const [procesando, setProcesando] = useState(false)
   const [errorPago, setErrorPago] = useState('')
   const [efectivoConque, setEfectivoConque] = useState('')
+  const errorRef = useRef(null)
 
   const total = totalPrecio
 
@@ -50,6 +52,8 @@ function Pago() {
     } catch (err) {
       setErrorPago(err.response?.data?.mensaje || 'Error al procesar el pago. Intenta de nuevo.')
       setProcesando(false)
+      // En celular el mensaje puede quedar fuera de la vista: se lleva a pantalla
+      setTimeout(() => errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
     }
   }
 
@@ -81,7 +85,7 @@ function Pago() {
   return (
     <div className="pd-layout">
       <ClienteSidebar variante="pd" activo="pagos" />
-      <div className="pd-main">
+      <div className="pd-main con-accion">
 
         <div className="pd-header">
           <div>
@@ -222,11 +226,11 @@ function Pago() {
             </div>
 
             {errorPago && (
-              <div className="pg-error" style={{ marginBottom: '10px', textAlign: 'center' }}>{errorPago}</div>
+              <div ref={errorRef} className="pg-error" style={{ marginBottom: '10px', textAlign: 'center' }}>{errorPago}</div>
             )}
 
             <button
-              className="pd-pagar-btn"
+              className="pd-pagar-btn oculto-movil"
               disabled={procesando || (metodo === 'efectivo' && efectivoConque && parseFloat(efectivoConque) < total)}
               onClick={confirmar}
             >
@@ -240,6 +244,13 @@ function Pago() {
 
         </div>
       </div>
+
+      <BarraAccionMovil
+        total={total}
+        textoBoton={procesando ? 'Procesando…' : 'Confirmar pedido'}
+        onClick={confirmar}
+        deshabilitado={procesando || Boolean(metodo === 'efectivo' && efectivoConque && parseFloat(efectivoConque) < total)}
+      />
     </div>
   )
 }

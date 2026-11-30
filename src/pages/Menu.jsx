@@ -29,40 +29,36 @@ const emojiDe = (prod) =>
 
 const prettySub = (sub) => sub.charAt(0).toUpperCase() + sub.slice(1)
 
-const RESENAS_INICIALES = {
-  'Club Sándwich': [
-    { u: 'Carlos M.', s: 5, t: 'Excelente sándwich, muy fresco.', f: '05/05/2026' },
-    { u: 'Laura G.', s: 3, t: 'Bien pero le falta más jamón.', f: '04/05/2026' },
-    { u: 'Pedro R.', s: 2, t: 'El pan estaba un poco duro.', f: '03/05/2026' },
-  ],
-  'Torta Cubana': [
-    { u: 'Ana L.', s: 5, t: 'La mejor torta cubana que he probado.', f: '06/05/2026' },
-    { u: 'Miguel A.', s: 5, t: 'Increíble, me encantó.', f: '05/05/2026' },
-    { u: 'Sofia T.', s: 4, t: 'Muy buena, solo le faltó más salsa.', f: '04/05/2026' },
-  ],
-}
+// Las reseñas viven solo en el navegador (todavía no se guardan en el backend),
+// por eso se empieza sin reseñas en lugar de mostrar reseñas inventadas.
+const RESENAS_INICIALES = {}
 
 // ── Componentes puros ─────────────────────────────────────────────────────
 
-function StarRow({ prod, rating, numResenas, onRate, onVerResenas }) {
+// Muestra el promedio real de reseñas (solo lectura). Sin reseñas, lo dice.
+function StarRow({ prod, promedio, numResenas, onVerResenas }) {
   return (
     <div>
       <div className="mn-stars-row">
-        {[1,2,3,4,5].map(v => (
-          <span key={v} className="mn-star" onClick={() => onRate(prod.id_producto, v)}>
-            {v <= rating ? '⭐' : '☆'}
-          </span>
-        ))}
-        <span className="mn-rcount">{numResenas} reseñas</span>
+        {numResenas > 0 ? (
+          <>
+            {[1,2,3,4,5].map(v => (
+              <span key={v} className="mn-star">{v <= Math.round(promedio) ? '⭐' : '☆'}</span>
+            ))}
+            <span className="mn-rcount">{promedio.toFixed(1)} · {numResenas} {numResenas === 1 ? 'reseña' : 'reseñas'}</span>
+          </>
+        ) : (
+          <span className="mn-rcount">Sin reseñas todavía</span>
+        )}
       </div>
       <span className="mn-reviews-link" onClick={() => onVerResenas(prod)}>
-        Ver reseñas ›
+        {numResenas > 0 ? 'Ver reseñas ›' : 'Escribir una reseña ›'}
       </span>
     </div>
   )
 }
 
-function CardHoriz({ prod, fav, onToggleFav, onAdd, rating, numResenas, onRate, onVerResenas }) {
+function CardHoriz({ prod, fav, onToggleFav, onAdd, promedio, numResenas, onVerResenas }) {
   return (
     <div className="mn-card-horiz">
       <div className="mn-card-img">{prod.i}</div>
@@ -70,7 +66,7 @@ function CardHoriz({ prod, fav, onToggleFav, onAdd, rating, numResenas, onRate, 
         <div className="mn-card-name">{prod.nombre}</div>
         <div className="mn-card-desc">{prod.descripcion}</div>
         <div className="mn-card-unit">{prod.unidad}</div>
-        <StarRow prod={prod} rating={rating} numResenas={numResenas} onRate={onRate} onVerResenas={onVerResenas} />
+        <StarRow prod={prod} promedio={promedio} numResenas={numResenas} onVerResenas={onVerResenas} />
         <div className="mn-card-footer">
           <span className="mn-card-price">${Number(prod.precio).toFixed(2)}</span>
           <div className="mn-card-actions">
@@ -102,7 +98,6 @@ function Menu() {
   const [tabActivo, setTabActivo] = useState('menu')
   const [busqueda, setBusqueda] = useState('')
   const [showDrop, setShowDrop] = useState(false)
-  const [ratings, setRatings] = useState({})
   const [favoritos, setFavoritos] = useState({})
   const [resenasScreen, setResenasScreen] = useState(false)
   const [prodActivo, setProdActivo] = useState(null)
@@ -176,7 +171,6 @@ function Menu() {
   }, [secActual, chipActivo])
 
   const starsStr = (n) => '⭐'.repeat(n) + '☆'.repeat(5 - n)
-  const getRating = (id) => ratings[id] ?? 3
   const getAvg = (nombre) => {
     const rs = resenas[nombre] || []
     if (rs.length === 0) return '0.0'
@@ -229,9 +223,8 @@ function Menu() {
       fav={!!favoritos[p.id_producto]}
       onToggleFav={toggleFav}
       onAdd={agregarItem}
-      rating={getRating(p.id_producto)}
+      promedio={parseFloat(getAvg(p.nombre))}
       numResenas={numResenasDe(p)}
-      onRate={(id, v) => setRatings(prev => ({ ...prev, [id]: v }))}
       onVerResenas={openResenas}
     />
   )

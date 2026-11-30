@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import './Pedido.css'
 import ClienteSidebar from '../components/ClienteSidebar'
+import { BarraAccionMovil } from '../components/BarraInferior'
 import { useCart } from '../context/CartContext'
 import { construirTicket } from '../utils/ticketEscPos'
 import { imprimirBytes } from '../utils/imprimirBluetooth'
@@ -19,8 +20,10 @@ function Pedido() {
   const now = new Date()
   const fecha = now.toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' })
   const hora = now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
-  // Folio provisional (el real lo genera el backend al confirmar)
-  const [folio] = useState(() => '#' + String(Math.floor(1000 + Math.random() * 9000)))
+  // El folio real lo genera el backend al confirmar el pedido; antes de eso
+  // no existe, así que no se inventa uno (antes salía uno aleatorio distinto
+  // cada vez que se abría la pantalla).
+  const folio = 'Al confirmar'
 
   const continuarPago = () => {
     navigate('/pago', { state: { nota } })
@@ -43,7 +46,7 @@ function Pedido() {
   return (
     <div className="pd-layout">
       <ClienteSidebar variante="pd" activo="pedidos" />
-      <div className="pd-main">
+      <div className={`pd-main${carrito.length > 0 ? ' con-accion' : ''}`}>
 
         <div className="pd-header">
           <div>
@@ -165,20 +168,23 @@ function Pedido() {
               {imprimiendo ? 'IMPRIMIENDO...' : 'IMPRIMIR TICKET'}
             </button>
             <button
-              className="pd-pagar-btn"
+              className="pd-pagar-btn oculto-movil"
               disabled={carrito.length === 0}
               onClick={continuarPago}
             >
-              PAGAR
+              CONTINUAR AL PAGO
             </button>
             <div className="pd-secure">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              Tu pago es seguro y encriptado
+              Aún no se cobra nada: eliges cómo pagar en el siguiente paso
             </div>
           </div>
 
         </div>
       </div>
+
+      {carrito.length > 0 && (
+        <BarraAccionMovil total={total} textoBoton="Continuar al pago" onClick={continuarPago} />
+      )}
     </div>
   )
 }

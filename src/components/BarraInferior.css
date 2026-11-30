@@ -1,0 +1,164 @@
+/* ════════════════════════════════════════════════════════════════════════
+   NAVEGACIÓN EN CELULAR (≤ 640 px)
+   - Se oculta la barra superior (que no cabía y escondía opciones)
+   - Aparece una barra inferior fija con todas las opciones a la vista
+   Los selectores usan "html body" para ganar a los !important de cada página.
+   ════════════════════════════════════════════════════════════════════════ */
+
+.bi-barra, .bi-accion { display: none; }
+
+@media (max-width: 640px) {
+  html body .sidebar,
+  html body .mn-sidebar,
+  html body .pd-sidebar,
+  html body .ad-sidebar { display: none !important; }
+
+  /* Espacio para que el contenido no quede detrás de la barra */
+  html body .main,
+  html body .mn-main,
+  html body .pd-main,
+  html body .ad-main {
+    margin-left: 0 !important;
+    padding-top: calc(16px + env(safe-area-inset-top)) !important;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important;
+  }
+  html body .pd-main.con-accion {
+    padding-bottom: calc(156px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .bi-barra {
+    display: flex;
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 1000;
+    background: #fff;
+    border-top: 1px solid #dceff2;
+    box-shadow: 0 -4px 18px rgba(0, 120, 140, 0.08);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  }
+
+  .bi-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-height: 52px;              /* área táctil cómoda */
+    padding: 6px 2px;
+    border: none;
+    background: none;
+    border-radius: 12px;
+    color: #5f8a90;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .bi-item.activo { color: #0097a7; }
+  .bi-item.activo .bi-icono-wrap { background: #e0f7fa; }
+  .bi-item:active { transform: scale(0.96); }
+
+  .bi-icono-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px; height: 28px;
+    border-radius: 14px;
+    transition: background 0.2s;
+  }
+  .bi-icono { width: 22px; height: 22px; }
+
+  .bi-badge {
+    position: absolute;
+    top: -4px; right: 4px;
+    min-width: 18px; height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: #ef5350;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    box-sizing: border-box;
+  }
+
+  .bi-texto { line-height: 1.1; white-space: nowrap; }
+
+  /* ── Barra de acción (total + botón) ── */
+  .bi-accion {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: fixed;
+    left: 0; right: 0;
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    z-index: 999;
+    background: #fff;
+    border-top: 1px solid #dceff2;
+    padding: 10px 14px;
+    box-shadow: 0 -4px 14px rgba(0, 120, 140, 0.06);
+  }
+  .bi-accion-total { display: flex; flex-direction: column; text-align: left; }
+  .bi-accion-lbl { font-size: 11px; color: #5f8a90; text-transform: uppercase; letter-spacing: 0.06em; }
+  .bi-accion-val { font-size: 20px; font-weight: 700; color: #00838f; }
+  .bi-accion-btn {
+    flex: 1;
+    min-height: 48px;
+    border: none;
+    border-radius: 12px;
+    background: #00BCD4;
+    color: #fff;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 188, 212, 0.3);
+  }
+  .bi-accion-btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+
+  /* En celular el botón original queda redundante con la barra de acción */
+  html body .pd-pagar-btn.oculto-movil,
+  html body .pg-confirmar-btn.oculto-movil { display: none !important; }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   AJUSTES GENERALES DE LA FASE 1
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* La taza del banner tapaba el título en celular/tablet: el emoji grande
+   desbordaba su línea. Con line-height: 1 ocupa solo su propio espacio. */
+@media (max-width: 900px) {
+  html body .hero-img { line-height: 1; font-size: 84px; }
+}
+
+/* Escritorio: Pedido y Pago quedaban pegados a la izquierda con una franja
+   vacía a la derecha. Se centran dentro del área disponible. */
+@media (min-width: 901px) {
+  html body .pd-header,
+  html body .pd-two-col { margin-left: auto; margin-right: auto; max-width: 1000px; }
+}
+
+/* Carrito en celular: el nombre del producto se partía en varias líneas
+   ("Club / Sándwich"). Ahora usa todo el ancho y los controles van abajo:
+     [img] Nombre del producto ........ [x]
+     [img] (−) 2 (+) ............... $110.00 */
+@media (max-width: 640px) {
+  html body .pd-prod-item {
+    display: grid !important;
+    grid-template-columns: 44px 1fr auto;
+    grid-template-rows: auto auto;
+    column-gap: 12px;
+    row-gap: 8px;
+    align-items: center;
+  }
+  html body .pd-prod-img   { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+  html body .pd-prod-info  { grid-column: 2; grid-row: 1; text-align: left; min-width: 0; }
+  html body .pd-del        { grid-column: 3; grid-row: 1; justify-self: end; position: static; margin: 0; }
+  html body .pd-qty-wrap   { grid-column: 2; grid-row: 2; justify-self: start; }
+  html body .pd-prod-price { grid-column: 3; grid-row: 2; justify-self: end; }
+  html body .pd-prod-name  { font-size: 14px; }
+}
