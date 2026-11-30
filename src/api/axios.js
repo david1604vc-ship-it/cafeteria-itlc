@@ -22,9 +22,16 @@ api.interceptors.request.use((config) => {
 // Si el backend no responde (fallo de red o error 5xx), responde
 // con datos locales para que la app siga funcionando (p. ej. durante una
 // presentación). El backend real se usa siempre que sí conteste.
+//
+// ⚠️ SOLO se activa con VITE_DEMO=true. En producción debe quedar apagado:
+// si no, cuando el servidor falla el cliente vería "Pedido creado" con un
+// folio inventado y el pedido nunca llegaría a la cafetería.
+const MODO_DEMO = import.meta.env.VITE_DEMO === 'true'
+
 api.interceptors.response.use(
   (res) => res,
   (error) => {
+    if (!MODO_DEMO) return Promise.reject(error)
     const config = error.config
     const status = error.response?.status
     // Con token demo, cualquier rechazo del backend real (401/403 incluso) activa
