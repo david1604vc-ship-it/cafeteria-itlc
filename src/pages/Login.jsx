@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api/axios'
+import Icono from '../components/Icono'
 import { rutaInicioPorRol } from '../utils/sesion'
 import './Login.css'
 
@@ -114,10 +115,10 @@ function Login() {
           {/* Panel izquierdo */}
           <div className="auth-left">
             <div className="left-inner">
-              <div className="logo-ring">☕</div>
+              <div className="logo-ring"><Icono nombre="cafe" tamano={34} grosor={1.8} /></div>
               <div className="brand-name">Cafetería 2</div>
               <div className="brand-sub">ITLC</div>
-              <div className="orn"><span></span><i>✦</i><span></span></div>
+              <div className="orn"><span></span><i></i><span></span></div>
               <p className="left-desc">
                 {tab === 'login'
                   ? 'Bienvenido de vuelta. Tu comida favorita, lista en minutos.'
@@ -261,10 +262,10 @@ function Login() {
                   </button>
                 </div>
                 {regConfirm.length > 0 && regPassword !== regConfirm && (
-                  <p style={{color:'#ef5350', fontSize:'11px', marginTop:'5px'}}>✗ Las contraseñas no coinciden</p>
+                  <p style={{color:'#ef5350', fontSize:'11px', marginTop:'5px'}}>Las contraseñas no coinciden</p>
                 )}
                 {regConfirm.length > 0 && regPassword === regConfirm && (
-                  <p style={{color:'#00BCD4', fontSize:'11px', marginTop:'5px'}}>✓ Las contraseñas coinciden</p>
+                  <p style={{color:'#00BCD4', fontSize:'11px', marginTop:'5px'}}>Las contraseñas coinciden</p>
                 )}
               </div>
 

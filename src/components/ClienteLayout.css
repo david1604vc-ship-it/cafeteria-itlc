@@ -1,0 +1,164 @@
+/* =====================================================================
+   ClienteLayout.css — Marco de las pantallas del cliente
+   Usa las variables --c-... de src/index.css
+   ===================================================================== */
+
+.cl { min-height: 100svh; display: flex; flex-direction: column; background: var(--c-fondo); }
+
+/* ── Barra superior ── */
+.cl-cabecera {
+  position: sticky; top: 0; z-index: 900;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: saturate(180%) blur(10px);
+  -webkit-backdrop-filter: saturate(180%) blur(10px);
+  border-bottom: 1px solid var(--c-borde);
+  padding-top: env(safe-area-inset-top);
+}
+.cl-cabecera-in {
+  max-width: var(--c-ancho); margin: 0 auto; height: 68px; padding: 0 24px;
+  display: flex; align-items: center; gap: 28px;
+}
+
+.cl-logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--c-tinta); flex-shrink: 0; }
+.cl-logo-marca {
+  width: 38px; height: 38px; border-radius: 11px;
+  display: grid; place-items: center;
+  background: var(--c-primario); color: #fff;
+  box-shadow: 0 4px 12px rgba(0, 169, 189, 0.3);
+}
+.cl-logo-texto { display: flex; flex-direction: column; line-height: 1.05; }
+.cl-logo-texto strong { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
+.cl-logo-texto small { font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: var(--c-primario-oscuro); }
+
+.cl-nav { display: flex; gap: 4px; flex: 1; }
+.cl-nav-item {
+  padding: 9px 14px; border-radius: 999px;
+  font-size: 15px; font-weight: 600; color: var(--c-tenue); text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+}
+.cl-nav-item:hover { background: var(--c-fondo); color: var(--c-tinta); }
+.cl-nav-item.activo { background: var(--c-primario-suave); color: var(--c-primario-oscuro); }
+
+.cl-cabecera-der { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.cl-carrito {
+  display: inline-flex; align-items: center; gap: 10px;
+  height: 44px; padding: 0 16px 0 12px; border-radius: 999px;
+  background: var(--c-tinta); color: #fff; text-decoration: none;
+  font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums;
+  transition: background 0.15s, transform 0.05s;
+}
+.cl-carrito:hover { background: #0b262b; }
+.cl-carrito:active { transform: scale(0.98); }
+.cl-carrito-icono { position: relative; display: inline-flex; }
+.cl-carrito-num {
+  position: absolute; top: -8px; right: -9px;
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--c-primario); color: #fff; border: 2px solid var(--c-tinta);
+  font-size: 10px; font-weight: 800; line-height: 14px; text-align: center;
+}
+.cl-usuario { display: flex; align-items: center; gap: 4px; }
+.cl-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--c-primario-suave); color: var(--c-primario-oscuro);
+  font-weight: 800; font-size: 15px;
+}
+.cl-salir {
+  width: 36px; height: 36px; border-radius: 10px; border: none;
+  display: grid; place-items: center;
+  background: transparent; color: var(--c-tenue);
+}
+.cl-salir:hover { background: var(--c-fondo); color: var(--c-peligro); }
+
+/* ── Contenido ── */
+.cl-main { flex: 1; width: 100%; max-width: var(--c-ancho); margin: 0 auto; padding: 28px 24px 56px; }
+
+/* ── Piezas reutilizables de las pantallas del cliente ── */
+.cl-titulo { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
+.cl-subtitulo { margin-top: 4px; color: var(--c-tenue); font-size: 15px; }
+.cl-encabezado { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+
+.cl-tarjeta { background: var(--c-superficie); border: 1px solid var(--c-borde); border-radius: var(--c-radio); box-shadow: var(--c-sombra); }
+
+.cl-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 46px; padding: 0 20px; border-radius: 12px; border: 1px solid transparent;
+  font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.05s;
+}
+.cl-btn:active:not(:disabled) { transform: scale(0.98); }
+.cl-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.cl-btn-primario { background: var(--c-primario); color: #fff; box-shadow: 0 6px 16px rgba(0, 169, 189, 0.25); }
+.cl-btn-primario:hover:not(:disabled) { background: var(--c-primario-hover); }
+.cl-btn-oscuro { background: var(--c-tinta); color: #fff; }
+.cl-btn-oscuro:hover:not(:disabled) { background: #0b262b; }
+.cl-btn-secundario { background: var(--c-superficie); color: var(--c-tinta); border-color: var(--c-borde); }
+.cl-btn-secundario:hover:not(:disabled) { border-color: var(--c-primario); color: var(--c-primario-oscuro); }
+.cl-btn-texto { background: none; color: var(--c-primario-oscuro); padding: 0 6px; min-height: 36px; }
+.cl-btn-texto:hover { text-decoration: underline; }
+.cl-btn-bloque { width: 100%; }
+.cl-btn-grande { min-height: 54px; font-size: 16px; }
+
+.cl-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid var(--c-borde); background: var(--c-superficie);
+  color: var(--c-texto); font-size: 14px; font-weight: 600; white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.cl-chip:hover { border-color: var(--c-primario); }
+.cl-chip.activo { background: var(--c-tinta); border-color: var(--c-tinta); color: #fff; }
+.cl-chip-num { font-size: 12px; opacity: 0.7; }
+
+.cl-etiqueta { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.cl-et-primario { background: var(--c-primario-suave); color: var(--c-primario-oscuro); }
+.cl-et-ok { background: var(--c-ok-suave); color: var(--c-ok); }
+.cl-et-aviso { background: var(--c-aviso-suave); color: var(--c-aviso); }
+.cl-et-peligro { background: var(--c-peligro-suave); color: var(--c-peligro); }
+.cl-et-neutro { background: #eef3f4; color: var(--c-tenue); }
+
+.cl-vacio { text-align: center; padding: 56px 24px; }
+.cl-vacio-icono {
+  width: 76px; height: 76px; margin: 0 auto 16px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--c-primario-suave); color: var(--c-primario-oscuro);
+}
+.cl-vacio h2 { font-size: 20px; margin-bottom: 6px; }
+.cl-vacio p { color: var(--c-tenue); margin-bottom: 20px; }
+
+.cl-alerta { padding: 12px 16px; border-radius: 12px; font-size: 14px; font-weight: 500; }
+.cl-alerta-error { background: var(--c-peligro-suave); color: var(--c-peligro); border: 1px solid #f3c7c3; }
+
+.cl-campo { display: flex; flex-direction: column; gap: 6px; }
+.cl-campo label { font-size: 13px; font-weight: 700; color: var(--c-tinta); }
+.cl-input {
+  width: 100%; min-height: 46px; padding: 0 14px;
+  border: 1px solid var(--c-borde); border-radius: 12px; background: #fff;
+  color: var(--c-tinta); font-size: 15px;
+}
+textarea.cl-input { padding: 12px 14px; min-height: 80px; resize: vertical; line-height: 1.45; }
+.cl-input::placeholder { color: #8aa5aa; }
+.cl-input:focus { outline: none; border-color: var(--c-primario); box-shadow: 0 0 0 3px rgba(0, 169, 189, 0.15); }
+
+/* Esqueleto de carga (rectángulos grises animados) */
+.cl-esqueleto {
+  background: linear-gradient(90deg, #e9f0f1 0%, #f5f9fa 50%, #e9f0f1 100%);
+  background-size: 200% 100%; animation: cl-brillo 1.2s ease-in-out infinite; border-radius: 12px;
+}
+@keyframes cl-brillo { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* ── Tablet ── */
+@media (max-width: 900px) {
+  .cl-cabecera-in { gap: 16px; padding: 0 18px; }
+  .cl-nav-item { padding: 8px 10px; font-size: 14px; }
+  .cl-main { padding: 22px 18px 48px; }
+}
+
+/* ── Celular: la navegación pasa a la barra inferior ── */
+@media (max-width: 640px) {
+  .cl-cabecera-in { height: 58px; padding: 0 16px; }
+  .cl-nav, .cl-usuario { display: none; }
+  .cl-carrito { height: 40px; padding: 0 12px 0 10px; font-size: 14px; }
+  .cl-main { padding: 18px 16px calc(92px + env(safe-area-inset-bottom)); }
+  .cl-con-accion .cl-main { padding-bottom: calc(168px + env(safe-area-inset-bottom)); }
+  .cl-titulo { font-size: 24px; }
+}

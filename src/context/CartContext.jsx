@@ -33,7 +33,10 @@ export function CartProvider({ children }) {
       return [...prev, {
         id_producto: prod.id_producto,
         n: prod.nombre,
-        i: prod.imagen_url || '🍽️',
+        // Datos para dibujar la imagen del producto (foto o ícono de su categoría)
+        img: prod.imagen_url || null,
+        cat: prod.categoria || null,
+        sub: prod.subcategoria || null,
         p: Number(prod.precio),
         u: prod.unidad || '',
         qty: 1,

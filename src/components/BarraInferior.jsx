@@ -1,9 +1,12 @@
 import './BarraInferior.css'
+import Icono from './Icono'
 
 // Barra de navegación inferior para celular (≤ 640 px).
 // En pantallas más grandes no se muestra (se usa el menú lateral).
 //
-// items: [{ clave, texto, icono (JSX dentro de <svg>), onClick, badge? }]
+// items: [{ clave, texto, onClick, badge?, iconoNombre? | icono? }]
+//   iconoNombre: nombre de un ícono de components/Icono.jsx (recomendado)
+//   icono:       trazos JSX para dentro de un <svg> (forma anterior)
 export default function BarraInferior({ items, activo }) {
   return (
     <nav className="bi-barra" aria-label="Navegación principal">
@@ -18,8 +21,10 @@ export default function BarraInferior({ items, activo }) {
             aria-current={esActivo ? 'page' : undefined}
           >
             <span className="bi-icono-wrap">
-              <svg className="bi-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{it.icono}</svg>
+              {it.iconoNombre
+                ? <Icono nombre={it.iconoNombre} tamano={22} className="bi-icono" />
+                : <svg className="bi-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{it.icono}</svg>}
               {it.badge > 0 && <span className="bi-badge">{it.badge > 99 ? '99+' : it.badge}</span>}
             </span>
             <span className="bi-texto">{it.texto}</span>

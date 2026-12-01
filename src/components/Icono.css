@@ -1,0 +1,31 @@
+/* =====================================================================
+   Icono.css — Ajustes para que los íconos SVG (que reemplazaron a los
+   emojis) se vean bien en cada pantalla. Se carga junto con Icono.jsx.
+   "html body" da prioridad sobre los estilos de cada página.
+   ===================================================================== */
+
+/* ── Logo (login y pantallas de personal) ── */
+html body .ps-marca-icono { color: #7fe3ef; }
+html body .logo-ring { color: #fff; }
+html body .orn i {
+  display: inline-block; width: 6px; height: 6px;
+  background: currentColor; transform: rotate(45deg); opacity: 0.8;
+}
+
+/* ── Administrador ── */
+html body .ad-avatar { color: #fff; font-size: 0; }
+html body .ad-stat-ico { font-size: 0; }
+html body .ad-acceso-icon { display: flex; justify-content: center; color: #00a3b8; font-size: 0; }
+html body .ad-act-btn { font-size: 0; }
+html body .ad-legend span { display: inline-flex; align-items: center; gap: 5px; }
+html body .ad-modal-close { display: inline-flex; align-items: center; justify-content: center; }
+html body .ad-badge-icono { display: inline-flex; align-items: center; gap: 4px; }
+html body .ad-prod-nombre { display: inline-flex; align-items: center; gap: 10px; text-align: left; }
+html body .ad-foto-campo { display: flex; align-items: center; gap: 10px; }
+html body .ad-foto-campo input { flex: 1; min-width: 0; }
+
+/* ── Caja y cocina ── */
+html body .cj-metodo-icono { display: flex; font-size: 0; }
+html body .cj-corte-card-cab .icono { color: #00838f; }
+html body .ps-vacio-icono { display: flex; justify-content: center; color: #9ab8bd; font-size: 0; }
+html body .cj-exito-icono { font-size: 0; }

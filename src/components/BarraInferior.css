@@ -8,22 +8,14 @@
 .bi-barra, .bi-accion { display: none; }
 
 @media (max-width: 640px) {
-  html body .sidebar,
-  html body .mn-sidebar,
-  html body .pd-sidebar,
+  /* El panel de administrador oculta su menú lateral en celular */
   html body .ad-sidebar { display: none !important; }
 
   /* Espacio para que el contenido no quede detrás de la barra */
-  html body .main,
-  html body .mn-main,
-  html body .pd-main,
   html body .ad-main {
     margin-left: 0 !important;
     padding-top: calc(16px + env(safe-area-inset-top)) !important;
     padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important;
-  }
-  html body .pd-main.con-accion {
-    padding-bottom: calc(156px + env(safe-area-inset-bottom)) !important;
   }
 
   .bi-barra {
@@ -120,45 +112,4 @@
   }
   .bi-accion-btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
 
-  /* En celular el botón original queda redundante con la barra de acción */
-  html body .pd-pagar-btn.oculto-movil,
-  html body .pg-confirmar-btn.oculto-movil { display: none !important; }
-}
-
-/* ════════════════════════════════════════════════════════════════════════
-   AJUSTES GENERALES DE LA FASE 1
-   ════════════════════════════════════════════════════════════════════════ */
-
-/* La taza del banner tapaba el título en celular/tablet: el emoji grande
-   desbordaba su línea. Con line-height: 1 ocupa solo su propio espacio. */
-@media (max-width: 900px) {
-  html body .hero-img { line-height: 1; font-size: 84px; }
-}
-
-/* Escritorio: Pedido y Pago quedaban pegados a la izquierda con una franja
-   vacía a la derecha. Se centran dentro del área disponible. */
-@media (min-width: 901px) {
-  html body .pd-header,
-  html body .pd-two-col { margin-left: auto; margin-right: auto; max-width: 1000px; }
-}
-
-/* Carrito en celular: el nombre del producto se partía en varias líneas
-   ("Club / Sándwich"). Ahora usa todo el ancho y los controles van abajo:
-     [img] Nombre del producto ........ [x]
-     [img] (−) 2 (+) ............... $110.00 */
-@media (max-width: 640px) {
-  html body .pd-prod-item {
-    display: grid !important;
-    grid-template-columns: 44px 1fr auto;
-    grid-template-rows: auto auto;
-    column-gap: 12px;
-    row-gap: 8px;
-    align-items: center;
-  }
-  html body .pd-prod-img   { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
-  html body .pd-prod-info  { grid-column: 2; grid-row: 1; text-align: left; min-width: 0; }
-  html body .pd-del        { grid-column: 3; grid-row: 1; justify-self: end; position: static; margin: 0; }
-  html body .pd-qty-wrap   { grid-column: 2; grid-row: 2; justify-self: start; }
-  html body .pd-prod-price { grid-column: 3; grid-row: 2; justify-self: end; }
-  html body .pd-prod-name  { font-size: 14px; }
 }

@@ -6,6 +6,14 @@ import { cerrarSesion } from '../utils/sesion'
 const raw = (import.meta.env.VITE_API_URL || 'https://7cqf48gr-4000.usw3.devtunnels.ms/api').replace(/\/+$/, '')
 const baseURL = raw.endsWith('/api') ? raw : `${raw}/api`
 
+// Convierte una ruta del servidor ("/api/uploads/...") en una dirección
+// completa. En producción el frontend y la API están en el mismo dominio y
+// no cambia nada; en desarrollo la API está en otro puerto/dominio.
+export function urlRecurso(ruta) {
+  if (!ruta || !ruta.startsWith('/api/') || !/^https?:\/\//.test(baseURL)) return ruta
+  return new URL(baseURL).origin + ruta
+}
+
 const api = axios.create({
   baseURL
 })
@@ -24,7 +32,7 @@ api.interceptors.request.use((config) => {
 // con datos locales para que la app siga funcionando (p. ej. durante una
 // presentación). El backend real se usa siempre que sí conteste.
 //
-// ⚠️ SOLO se activa con VITE_DEMO=true. En producción debe quedar apagado:
+// IMPORTANTE: SOLO se activa con VITE_DEMO=true. En producción debe quedar apagado:
 // si no, cuando el servidor falla el cliente vería "Pedido creado" con un
 // folio inventado y el pedido nunca llegaría a la cafetería.
 const MODO_DEMO = import.meta.env.VITE_DEMO === 'true'

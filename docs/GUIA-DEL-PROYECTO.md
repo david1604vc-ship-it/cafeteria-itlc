@@ -165,7 +165,7 @@ Hay **4 roles**. Cada uno entra a su propia pantalla al iniciar sesión:
 
 | Rol | Pantalla | Qué puede hacer |
 |---|---|---|
-| **Cliente** | `/home` | Ver el menú, armar su carrito, hacer pedidos y elegir cómo pagar |
+| **Cliente** | `/home` | Ver el menú, armar su carrito, hacer pedidos, elegir cómo pagar y seguir su pedido en **Mis pedidos** |
 | **Cocina** | `/cocina` | Ver **solo** los pedidos por preparar (sin precios) y pasarlos a *preparando* → *listo* |
 | **Cajero** | `/caja` | Cobrar, entregar, cancelar, vender en mostrador, imprimir tickets y ver el corte del día |
 | **Administrador** | `/admin` | Todo: usuarios y roles, productos, historial. También puede abrir cocina y caja |
@@ -340,10 +340,28 @@ Ejecuta `db/semillas/productos_prueba.sql` en phpMyAdmin (pestaña SQL). Agrega 
 | Descripción | | Espresso con leche vaporizada | Se muestra en la tarjeta del menú |
 | Unidad | | 1 vaso | Aparece junto al nombre ("1 vaso", "3 piezas") |
 | Subcategoría | | cafe | Agrupa productos dentro de la categoría (filtros del menú) |
-| Emoji / imagen | | ☕ o `https://…/latte.jpg` | El dibujo de la tarjeta |
+| Foto del producto | | Botón **Subir foto** | La foto de la tarjeta. Sin foto se muestra el ícono de su categoría |
 | Estado | | Disponible | "Oculto" lo quita del menú sin borrarlo |
 
 3. **Crear producto**. Aparece de inmediato en el menú del cliente y en *Nueva venta* del cajero.
+
+### Fotos de los productos
+
+1. En el formulario del producto toca **Subir foto** (en el celular puedes tomarla con la cámara).
+2. La app **reduce la foto automáticamente** antes de subirla (máximo 1200 px, ~150–250 KB),
+   así sube rápido y el menú carga rápido.
+3. Verás la vista previa. **Guardar cambios** la sube al servidor.
+4. **Cambiar foto** reemplaza la anterior (la vieja se borra del servidor); **Quitar** vuelve al ícono.
+
+Consejos para que se vean profesionales: foto horizontal, con buena luz, el platillo al centro y fondo limpio.
+Las tarjetas recortan la foto en proporción 4:3.
+
+Las fotos se guardan en el servidor, en `api-src/uploads/productos/`. **Al actualizar el backend no borres
+esa carpeta** (los `.zip` de actualización no la incluyen, así que extraerlos no la toca).
+
+**Fotos de ejemplo para pruebas:** en la carpeta `fotos-ejemplo-productos` de tu usuario de Windows hay una foto
+por producto (de Wikimedia Commons, licencias libres; los créditos están en `CREDITOS.txt`). Para el negocio real
+conviene reemplazarlas por fotos propias.
 
 ### Editar, ocultar o reactivar
 

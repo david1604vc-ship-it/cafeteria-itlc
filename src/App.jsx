@@ -18,7 +18,7 @@ import Menu from './pages/Menu'
 import Pedido from './pages/Pedido'
 import Pago from './pages/Pago'
 import PagoExitoso from './pages/PagoExitoso'
-import PedidoListo from './pages/PedidoListo'
+import MisPedidos from './pages/MisPedidos'
 import RecuperarCuenta from './pages/RecuperarCuenta'
 import VerificarCodigo from './pages/VerificarCodigo'
 import RestablecerPassword from './pages/RestablecerPassword'
@@ -58,7 +58,9 @@ function App() {
         <Route path="/pedido" element={<RequiereRol roles={CLIENTE}><Pedido /></RequiereRol>} />
         <Route path="/pago" element={<RequiereRol roles={CLIENTE}><Pago /></RequiereRol>} />
         <Route path="/pago-exitoso" element={<RequiereRol roles={CLIENTE}><PagoExitoso /></RequiereRol>} />
-        <Route path="/pedido-listo" element={<RequiereRol roles={CLIENTE}><PedidoListo /></RequiereRol>} />
+        <Route path="/mis-pedidos" element={<RequiereRol roles={CLIENTE}><MisPedidos /></RequiereRol>} />
+        {/* Ruta vieja: ahora el estado del pedido se ve en "Mis pedidos" */}
+        <Route path="/pedido-listo" element={<Navigate to="/mis-pedidos" replace />} />
 
         {/* Personal */}
         <Route path="/cocina" element={<RequiereRol roles={['cocina', 'administrador']}><Cocina /></RequiereRol>} />

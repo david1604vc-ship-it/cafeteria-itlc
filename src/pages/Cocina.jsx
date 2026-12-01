@@ -17,6 +17,7 @@
 import { useRef, useState } from 'react'
 import api from '../api/axios'
 import PersonalLayout from '../components/PersonalLayout'
+import Icono from '../components/Icono'
 import { useSondeo, useAhora } from '../hooks/useSondeo'
 import { haceCuanto, minutosDesde, horaCorta } from '../utils/formato'
 import { activarAudio, sonarAviso } from '../utils/sonido'
@@ -73,7 +74,7 @@ function TarjetaPedido({ pedido, ahora, esNuevo, ocupado, onAvanzar }) {
           disabled={ocupado}
           onClick={() => onAvanzar(pedido, enPreparacion ? 'listo' : 'preparando')}
         >
-          {ocupado ? 'Guardando…' : enPreparacion ? '✓ Marcar como listo' : 'Empezar a preparar'}
+          {ocupado ? 'Guardando…' : enPreparacion ? <><Icono nombre="check" tamano={18} grosor={2.5} /> Marcar como listo</> : 'Empezar a preparar'}
         </button>
       </footer>
     </article>
@@ -165,7 +166,7 @@ export default function Cocina() {
       sinConexion={error}
       acciones={
         <button type="button" className={`ps-btn ${sonido ? 'ps-btn-secundario' : 'ps-btn-primario'}`} onClick={alternarSonido}>
-          {sonido ? '🔔 Sonido activado' : '🔕 Activar sonido'}
+          <Icono nombre={sonido ? 'campana' : 'campanaOff'} tamano={18} />{sonido ? 'Sonido activado' : 'Activar sonido'}
         </button>
       }
     >
@@ -181,7 +182,7 @@ export default function Cocina() {
 
       {!cargando && pedidos.length === 0 ? (
         <div className="ps-tarjeta ps-vacio">
-          <div className="ps-vacio-icono">👨‍🍳</div>
+          <div className="ps-vacio-icono"><Icono nombre="chef" tamano={44} grosor={1.5} /></div>
           <div className="ps-vacio-titulo">No hay pedidos por preparar</div>
           <div>Los pedidos nuevos aparecerán aquí automáticamente.</div>
         </div>

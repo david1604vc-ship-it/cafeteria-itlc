@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import api from '../api/axios'
 import { cerrarSesion, usuarioActual } from '../utils/sesion'
 import BarraInferior from '../components/BarraInferior'
+import Icono from '../components/Icono'
+import ProductoImagen from '../components/ProductoImagen'
+import { reducirImagen } from '../utils/imagen'
 
 // Opciones de la barra inferior en celular (mismas que el menú lateral)
 const itemsAdminMovil = (goTo) => [
@@ -23,7 +26,7 @@ function Sidebar({ screen, goTo }) {
   return (
     <div className="ad-sidebar">
       <div className="ad-brand">
-        <div className="ad-avatar">👤</div>
+        <div className="ad-avatar"><Icono nombre="usuario" tamano={20} /></div>
         <div>
           <div className="ad-name">Administrador</div>
           <div className="ad-role">Panel de control</div>
@@ -69,6 +72,38 @@ function ModalProducto({ inicial, categorias, onCerrar, onGuardado }) {
   const [form, setForm] = useState(inicial || PRODUCTO_VACIO)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
+  // Foto: archivo ya reducido, su vista previa y si se pidió quitar la actual
+  const [foto, setFoto] = useState(null)          // { blob, url }
+  const [quitarFotoActual, setQuitarFotoActual] = useState(false)
+  const [procesandoFoto, setProcesandoFoto] = useState(false)
+  const [verEnlace, setVerEnlace] = useState(false)
+
+  const elegirFoto = async (e) => {
+    const archivo = e.target.files?.[0]
+    e.target.value = ''                 // permite volver a elegir el mismo archivo
+    if (!archivo) return
+    setProcesandoFoto(true)
+    setError('')
+    try {
+      const blob = await reducirImagen(archivo)
+      if (foto) URL.revokeObjectURL(foto.url)
+      setFoto({ blob, url: URL.createObjectURL(blob) })
+      setQuitarFotoActual(false)
+    } catch (err) {
+      setError(err.message || 'No se pudo leer la foto')
+    } finally {
+      setProcesandoFoto(false)
+    }
+  }
+
+  const quitarFoto = () => {
+    if (foto) URL.revokeObjectURL(foto.url)
+    setFoto(null)
+    setQuitarFotoActual(true)
+    set('imagen_url', '')
+  }
+
+  const tieneFoto = Boolean(foto) || (!quitarFotoActual && /^(https?:\/\/|\/)/.test(form.imagen_url || ''))
 
   const esEdicion = !!(inicial && inicial.id_producto)
 
@@ -89,13 +124,26 @@ function ModalProducto({ inicial, categorias, onCerrar, onGuardado }) {
         precio: Number(form.precio),
         unidad: form.unidad.trim(),
         subcategoria: form.subcategoria.trim().toLowerCase(),
-        imagen_url: form.imagen_url.trim(),
+        // El enlace solo se manda si se escribió a mano (las fotos subidas
+        // las guarda el servidor en el paso 2)
+        ...(verEnlace && !foto ? { imagen_url: form.imagen_url.trim() } : {}),
         disponible: Number(form.disponible),
       }
+      // 1) Guardar los datos del producto
+      let id = inicial?.id_producto
       if (esEdicion) {
-        await api.put(`/menu/productos/${inicial.id_producto}`, payload)
+        await api.put(`/menu/productos/${id}`, payload)
       } else {
-        await api.post('/menu/productos', payload)
+        const { data } = await api.post('/menu/productos', payload)
+        id = data.id_producto
+      }
+      // 2) Subir la foto nueva o quitar la anterior
+      if (foto) {
+        const datos = new FormData()
+        datos.append('foto', foto.blob, 'foto.jpg')
+        await api.post(`/menu/productos/${id}/foto`, datos)
+      } else if (quitarFotoActual && esEdicion) {
+        await api.delete(`/menu/productos/${id}/foto`)
       }
       onGuardado()
     } catch (err) {
@@ -108,8 +156,8 @@ function ModalProducto({ inicial, categorias, onCerrar, onGuardado }) {
     <div className="ad-modal-overlay" onClick={onCerrar}>
       <div className="ad-modal" onClick={e => e.stopPropagation()}>
         <div className="ad-modal-header">
-          <span className="ad-modal-title">{esEdicion ? '✏️ Editar producto' : '➕ Nuevo producto'}</span>
-          <button className="ad-modal-close" onClick={onCerrar}>✕</button>
+          <span className="ad-modal-title">{esEdicion ? 'Editar producto' : 'Nuevo producto'}</span>
+          <button className="ad-modal-close" onClick={onCerrar} aria-label="Cerrar"><Icono nombre="cerrar" tamano={18} /></button>
         </div>
 
         <div className="ad-modal-body">
@@ -119,7 +167,7 @@ function ModalProducto({ inicial, categorias, onCerrar, onGuardado }) {
               <select value={form.id_categoria} onChange={e => set('id_categoria', e.target.value)}>
                 <option value="">Selecciona...</option>
                 {categorias.map(c => (
-                  <option key={c.id_categoria} value={c.id_categoria}>{c.icono} {c.nombre}</option>
+                  <option key={c.id_categoria} value={c.id_categoria}>{c.nombre}</option>
                 ))}
               </select>
             </label>
@@ -168,15 +216,47 @@ function ModalProducto({ inicial, categorias, onCerrar, onGuardado }) {
                 placeholder="Ej: cafe, frappe, sandwich"
               />
             </label>
-            <label className="ad-field ad-field-full">
-              <span>Emoji / imagen (opcional)</span>
-              <input
-                type="text" maxLength={255}
-                value={form.imagen_url}
-                onChange={e => set('imagen_url', e.target.value)}
-                placeholder="☕ o URL de imagen"
-              />
-            </label>
+            <div className="ad-field ad-field-full">
+              <span>Foto del producto</span>
+              <div className="ad-foto">
+                <div className="ad-foto-vista">
+                  {foto
+                    ? <img src={foto.url} alt="Vista previa" />
+                    : <ProductoImagen
+                        producto={{
+                          nombre: form.nombre,
+                          imagen_url: quitarFotoActual ? '' : form.imagen_url,
+                          subcategoria: form.subcategoria,
+                          categoria: categorias.find(c => String(c.id_categoria) === String(form.id_categoria))?.nombre,
+                        }}
+                      />}
+                </div>
+                <div className="ad-foto-acciones">
+                  <label className="ad-btn-primary ad-foto-subir">
+                    <Icono nombre="imagen" tamano={16} />
+                    {procesandoFoto ? 'Procesando…' : tieneFoto ? 'Cambiar foto' : 'Subir foto'}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={elegirFoto} disabled={procesandoFoto} hidden />
+                  </label>
+                  {tieneFoto && (
+                    <button type="button" className="ad-btn-secondary" onClick={quitarFoto}>
+                      <Icono nombre="basura" tamano={15} /> Quitar
+                    </button>
+                  )}
+                  <small>JPG, PNG o WEBP. Se reduce automáticamente. Sin foto se muestra el ícono de la categoría.</small>
+                  <button type="button" className="ad-foto-enlace" onClick={() => setVerEnlace(v => !v)}>
+                    {verEnlace ? 'Ocultar enlace' : 'O usar un enlace de internet'}
+                  </button>
+                </div>
+              </div>
+              {verEnlace && (
+                <input
+                  type="url" maxLength={255} style={{ marginTop: 8 }}
+                  value={form.imagen_url}
+                  onChange={e => { set('imagen_url', e.target.value); setQuitarFotoActual(false) }}
+                  placeholder="https://… (enlace directo a la foto)"
+                />
+              )}
+            </div>
             <label className="ad-field">
               <span>Estado</span>
               <select value={form.disponible} onChange={e => set('disponible', e.target.value)}>
@@ -190,7 +270,7 @@ function ModalProducto({ inicial, categorias, onCerrar, onGuardado }) {
 
         <div className="ad-modal-footer">
           <button className="ad-btn-secondary" onClick={onCerrar} disabled={guardando}>Cancelar</button>
-          <button className="ad-btn-primary" onClick={guardar} disabled={guardando}>
+          <button className="ad-btn-primary" onClick={guardar} disabled={guardando || procesandoFoto}>
             {guardando ? 'Guardando...' : esEdicion ? 'Guardar cambios' : 'Crear producto'}
           </button>
         </div>
@@ -241,8 +321,8 @@ function ModalUsuario({ onCerrar, onGuardado }) {
     <div className="ad-modal-overlay" onClick={onCerrar}>
       <div className="ad-modal" onClick={e => e.stopPropagation()}>
         <div className="ad-modal-header">
-          <span className="ad-modal-title">👤 Nuevo usuario</span>
-          <button className="ad-modal-close" onClick={onCerrar}>✕</button>
+          <span className="ad-modal-title">Nuevo usuario</span>
+          <button className="ad-modal-close" onClick={onCerrar} aria-label="Cerrar"><Icono nombre="cerrar" tamano={18} /></button>
         </div>
         <div className="ad-modal-body">
           <div className="ad-field ad-field-full" style={{ marginBottom: 14 }}>
@@ -497,28 +577,28 @@ function Admin() {
             <div className="ad-stats-grid">
               <div className="ad-stat-card">
                 <div><div className="ad-stat-label">Ventas del día</div><div className="ad-stat-val green">${stats ? stats.ventas_dia.toFixed(2) : '—'}</div></div>
-                <div className="ad-stat-ico green">💰</div>
+                <div className="ad-stat-ico green"><Icono nombre="dinero" tamano={22} /></div>
               </div>
               <div className="ad-stat-card">
                 <div><div className="ad-stat-label">Pedidos del día</div><div className="ad-stat-val blue">{stats ? stats.pedidos_dia : '—'}</div></div>
-                <div className="ad-stat-ico blue">🛒</div>
+                <div className="ad-stat-ico blue"><Icono nombre="recibo" tamano={22} /></div>
               </div>
               <div className="ad-stat-card">
                 <div><div className="ad-stat-label">Productos vendidos</div><div className="ad-stat-val amber">{stats ? stats.productos_vendidos : '—'}</div></div>
-                <div className="ad-stat-ico amber">🛍️</div>
+                <div className="ad-stat-ico amber"><Icono nombre="bolsa" tamano={22} /></div>
               </div>
             </div>
             <div className="ad-section-title">Accesos rápidos</div>
             <div className="ad-accesos">
               {[
-                { icon: '👥', label: 'Usuarios', screen: 'usuarios' },
-                { icon: '🛍️', label: 'Productos', screen: 'productos' },
-                { icon: '🕐', label: 'Historial', screen: 'historial' },
-                { icon: '👨‍🍳', label: 'Pantalla de cocina', ruta: '/cocina' },
-                { icon: '💵', label: 'Pantalla de caja', ruta: '/caja' },
+                { icon: 'usuarios', label: 'Usuarios', screen: 'usuarios' },
+                { icon: 'bolsa', label: 'Productos', screen: 'productos' },
+                { icon: 'reloj', label: 'Historial', screen: 'historial' },
+                { icon: 'chef', label: 'Pantalla de cocina', ruta: '/cocina' },
+                { icon: 'dinero', label: 'Pantalla de caja', ruta: '/caja' },
               ].map(a => (
                 <div key={a.screen || a.ruta} className="ad-acceso" onClick={() => a.ruta ? navigate(a.ruta) : goTo(a.screen)}>
-                  <div className="ad-acceso-icon">{a.icon}</div>
+                  <div className="ad-acceso-icon"><Icono nombre={a.icon} tamano={24} /></div>
                   <div className="ad-acceso-label">{a.label}</div>
                 </div>
               ))}
@@ -584,7 +664,7 @@ function Admin() {
                         </td>
                         <td>
                           {u.intentos_fallidos >= 5
-                            ? <span className="ad-badge ad-badge-inactivo">🔒 Bloqueado</span>
+                            ? <span className="ad-badge ad-badge-inactivo ad-badge-icono"><Icono nombre="candado" tamano={12} /> Bloqueado</span>
                             : u.intentos_fallidos
                           }
                         </td>
@@ -595,7 +675,7 @@ function Admin() {
                               title={u.activo ? 'Desactivar' : 'Activar'}
                               onClick={() => cambiarEstado(u.id_usuario, u.activo)}
                             >
-                              {u.activo ? '⏸️' : '▶️'}
+                              <Icono nombre={u.activo ? 'pausa' : 'play'} tamano={15} />
                             </button>
                             {u.intentos_fallidos >= 5 && (
                               <button
@@ -603,7 +683,7 @@ function Admin() {
                                 title="Desbloquear"
                                 onClick={() => desbloquear(u.id_usuario)}
                               >
-                                🔓
+                                <Icono nombre="candadoAbierto" tamano={15} />
                               </button>
                             )}
                             <button
@@ -611,7 +691,7 @@ function Admin() {
                               title="Eliminar"
                               onClick={() => eliminar(u.id_usuario)}
                             >
-                              🗑️
+                              <Icono nombre="basura" tamano={15} />
                             </button>
                           </div>
                         </td>
@@ -623,10 +703,10 @@ function Admin() {
               </div>
             )}
             <div className="ad-legend" style={{ marginTop: '12px' }}>
-              <span>⏸️ Desactivar</span>
-              <span>▶️ Activar</span>
-              <span>🔓 Desbloquear</span>
-              <span>🗑️ Eliminar</span>
+              <span><Icono nombre="pausa" tamano={13} /> Desactivar</span>
+              <span><Icono nombre="play" tamano={13} /> Activar</span>
+              <span><Icono nombre="candadoAbierto" tamano={13} /> Desbloquear</span>
+              <span><Icono nombre="basura" tamano={13} /> Eliminar</span>
             </div>
           </div>
         )}
@@ -663,10 +743,12 @@ function Admin() {
                       <tr key={p.id_producto} style={{ opacity: p.disponible ? 1 : 0.55 }}>
                         <td>{p.id_producto}</td>
                         <td>
-                          <span style={{ marginRight: '6px' }}>{p.imagen_url || p.categoria_icono || '🍽️'}</span>
-                          {p.nombre}
+                          <span className="ad-prod-nombre">
+                            <ProductoImagen producto={p} tamano={34} radio={8} />
+                            {p.nombre}
+                          </span>
                         </td>
-                        <td>{p.categoria_icono} {p.categoria}</td>
+                        <td>{p.categoria}</td>
                         <td>${Number(p.precio).toFixed(2)}</td>
                         <td>
                           <span className={`ad-badge ${p.disponible ? 'ad-badge-activo' : 'ad-badge-inactivo'}`}>
@@ -690,21 +772,21 @@ function Admin() {
                                 disponible: p.disponible,
                               })}
                             >
-                              ✏️
+                              <Icono nombre="editar" tamano={15} />
                             </button>
                             <button
                               className="ad-act-btn ad-act-stock"
                               title={p.disponible ? 'Ocultar del menú' : 'Mostrar en el menú'}
                               onClick={() => toggleDisponible(p)}
                             >
-                              {p.disponible ? '👁️' : '🚫'}
+                              <Icono nombre={p.disponible ? 'ojo' : 'ojoTachado'} tamano={15} />
                             </button>
                             <button
                               className="ad-act-btn ad-act-del"
                               title="Ocultar (baja lógica)"
                               onClick={() => eliminarProducto(p)}
                             >
-                              🗑️
+                              <Icono nombre="basura" tamano={15} />
                             </button>
                           </div>
                         </td>
@@ -716,9 +798,9 @@ function Admin() {
               </div>
             )}
             <div className="ad-legend" style={{ marginTop: '12px' }}>
-              <span>✏️ Editar producto y precio</span>
-              <span>👁️ / 🚫 Mostrar u ocultar en el menú</span>
-              <span>🗑️ Dar de baja</span>
+              <span><Icono nombre="editar" tamano={13} /> Editar producto y precio</span>
+              <span><Icono nombre="ojo" tamano={13} /> Mostrar u ocultar en el menú</span>
+              <span><Icono nombre="basura" tamano={13} /> Dar de baja</span>
             </div>
           </div>
         )}
@@ -745,7 +827,7 @@ function Admin() {
               <p style={{ color: '#9abdc1', fontSize: '13px' }}>Cargando pedidos...</p>
             ) : pedidosFiltrados.length === 0 ? (
               <div className="ad-table-card" style={{ padding: '30px', textAlign: 'center', color: '#9abdc1' }}>
-                Aún no hay pedidos registrados 🍽️
+                Aún no hay pedidos registrados.
               </div>
             ) : (
               <div className="ad-table-card">
@@ -780,7 +862,7 @@ function Admin() {
                           </select>
                         </td>
                         <td>
-                          <button className="ad-act-btn ad-act-view" title="Ver detalle" onClick={() => setDetallePedido(p)}>👁️</button>
+                          <button className="ad-act-btn ad-act-view" title="Ver detalle" onClick={() => setDetallePedido(p)}><Icono nombre="ojo" tamano={15} /></button>
                         </td>
                       </tr>
                     ))}
@@ -828,7 +910,7 @@ function Admin() {
           <div className="ad-modal" onClick={e => e.stopPropagation()}>
             <div className="ad-modal-header">
               <span className="ad-modal-title">Pedido {detallePedido.folio}</span>
-              <button className="ad-modal-close" onClick={() => setDetallePedido(null)}>✕</button>
+              <button className="ad-modal-close" onClick={() => setDetallePedido(null)} aria-label="Cerrar"><Icono nombre="cerrar" tamano={18} /></button>
             </div>
             <div className="ad-modal-body">
               <div className="ad-detalle-row"><strong>Cliente:</strong> {detallePedido.nombre} {detallePedido.apellido} ({detallePedido.telefono})</div>

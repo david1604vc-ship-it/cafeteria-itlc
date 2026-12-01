@@ -1,258 +1,145 @@
+// =====================================================================
+//  pages/Pago.jsx — Confirmar el pedido y elegir cómo se pagará
+// ---------------------------------------------------------------------
+//  El cliente elige método (efectivo, tarjeta o QR) y confirma.
+//  Al confirmar se hace POST /api/pedidos: el pedido aparece en la
+//  pantalla de cocina y en la de caja. El cobro lo hace el cajero cuando
+//  el cliente recoge (la app NO cobra en línea).
+// =====================================================================
+
 import { useState, useRef } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import api from '../api/axios'
-import ClienteSidebar from '../components/ClienteSidebar'
+import ClienteLayout from '../components/ClienteLayout'
+import ProductoImagen from '../components/ProductoImagen'
+import Icono from '../components/Icono'
 import { BarraAccionMovil } from '../components/BarraInferior'
-import './Pedido.css'
-import './Pago.css'
 import { useCart } from '../context/CartContext'
+import { dinero } from '../utils/formato'
+import './Pago.css'
 
+const METODOS = [
+  { clave: 'efectivo', icono: 'dinero',  titulo: 'Efectivo',                 desc: 'Pagas en caja al recoger tu pedido' },
+  { clave: 'tarjeta',  icono: 'tarjeta', titulo: 'Tarjeta de débito o crédito', desc: 'Con la terminal de la caja' },
+  { clave: 'qr',       icono: 'qr',      titulo: 'Código QR / CoDi',          desc: 'Desde la app de tu banco, en caja' },
+]
 
-function Pago() {
+export default function Pago() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { carrito, totalPrecio, vaciar, setUltimoPedido } = useCart()
+  const { carrito, totalItems, totalPrecio, vaciar, setUltimoPedido } = useCart()
   const nota = location.state?.nota || ''
 
   const [metodo, setMetodo] = useState('efectivo')
   const [procesando, setProcesando] = useState(false)
-  const [errorPago, setErrorPago] = useState('')
-  const [efectivoConque, setEfectivoConque] = useState('')
+  const [error, setError] = useState('')
   const errorRef = useRef(null)
 
-  const total = totalPrecio
-
-  const cambioEfectivo = efectivoConque
-    ? Math.max(0, parseFloat(efectivoConque) - total).toFixed(2)
-    : null
-
   const confirmar = async () => {
-    if (carrito.length === 0) return
-    if (metodo === 'efectivo' && efectivoConque && parseFloat(efectivoConque) < total) return
+    if (carrito.length === 0 || procesando) return
     setProcesando(true)
-    setErrorPago('')
+    setError('')
     try {
       const res = await api.post('/pedidos', {
         productos: carrito.map(it => ({ id_producto: it.id_producto, cantidad: it.qty })),
         nota,
         metodo_pago: metodo,
       })
+      // Datos para la pantalla de confirmación y el ticket
       setUltimoPedido({
         folio: res.data.folio,
         total: res.data.total,
         id_pedido: res.data.id_pedido,
         metodo,
         nota,
-        items: carrito.map(it => ({ n: it.n, qty: it.qty, p: it.p })),
+        items: carrito.map(it => ({ n: it.n, qty: it.qty, p: it.p * it.qty })),
         fecha: new Date().toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' }),
         hora: new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }),
       })
       vaciar()
-      navigate('/pago-exitoso')
+      navigate('/pago-exitoso', { replace: true })
     } catch (err) {
-      setErrorPago(err.response?.data?.mensaje || 'Error al procesar el pago. Intenta de nuevo.')
+      setError(err.response?.data?.mensaje || 'No se pudo enviar tu pedido. Inténtalo de nuevo.')
       setProcesando(false)
-      // En celular el mensaje puede quedar fuera de la vista: se lleva a pantalla
+      // En celular el mensaje puede quedar fuera de la vista
       setTimeout(() => errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
     }
   }
 
   if (carrito.length === 0) {
     return (
-      <div className="pd-layout">
-        <ClienteSidebar variante="pd" activo="pagos" />
-        <div className="pd-main">
-          <div className="pd-header">
-            <div>
-              <div className="pd-title">Confirmar pago</div>
-              <div className="pd-sub">No hay nada que pagar</div>
-            </div>
-            <button className="pd-seguir-btn" onClick={() => navigate('/menu')}>
-              Ir al menú
-            </button>
-          </div>
-          <div className="pd-empty" style={{ marginTop: '30px' }}>
-            <div className="pd-empty-icon">🧾</div>
-            <div className="pd-empty-t">Tu carrito está vacío</div>
-            <div className="pd-empty-s">Agrega productos antes de pagar</div>
-            <button className="pd-menu-btn" onClick={() => navigate('/menu')}>Ir al menú</button>
-          </div>
+      <ClienteLayout activo="carrito">
+        <div className="cl-tarjeta cl-vacio pg-vacio">
+          <div className="cl-vacio-icono"><Icono nombre="recibo" tamano={32} /></div>
+          <h2>No hay nada que pagar</h2>
+          <p>Tu carrito está vacío. Agrega productos desde el menú.</p>
+          <button type="button" className="cl-btn cl-btn-primario" onClick={() => navigate('/menu')}>Ir al menú</button>
         </div>
-      </div>
+      </ClienteLayout>
     )
   }
 
+  const textoBoton = procesando ? 'Enviando pedido…' : `Confirmar pedido · ${dinero(totalPrecio)}`
+
   return (
-    <div className="pd-layout">
-      <ClienteSidebar variante="pd" activo="pagos" />
-      <div className="pd-main con-accion">
-
-        <div className="pd-header">
-          <div>
-            <div className="pd-title">Confirmar pago</div>
-            <div className="pd-sub">Elige cómo quieres pagar tu pedido</div>
-          </div>
-          <button className="pd-seguir-btn" onClick={() => navigate('/pedido')}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-            Volver al pedido
-          </button>
+    <ClienteLayout activo="carrito" conBarraAccion>
+      <div className="cl-encabezado">
+        <div>
+          <h1 className="cl-titulo">Confirmar pedido</h1>
+          <p className="cl-subtitulo">Elige cómo vas a pagar en caja</p>
         </div>
-
-        <div className="pd-two-col">
-
-          {/* IZQUIERDA — MÉTODO DE PAGO */}
-          <div className="pd-left">
-            <div className="pd-card">
-              <div className="pd-card-header">
-                <span className="pd-card-title">Método de pago</span>
-              </div>
-
-              {/* Opciones */}
-              <div className="pg-metodos">
-                <div
-                  className={`pg-metodo ${metodo === 'efectivo' ? 'selected' : ''}`}
-                  onClick={() => setMetodo('efectivo')}
-                >
-                  <div className="pg-metodo-icon">💵</div>
-                  <div className="pg-metodo-info">
-                    <div className="pg-metodo-nombre">Efectivo</div>
-                    <div className="pg-metodo-desc">Paga al recoger tu pedido</div>
-                  </div>
-                  <div className={`pg-radio ${metodo === 'efectivo' ? 'active' : ''}`}></div>
-                </div>
-
-                <div
-                  className={`pg-metodo ${metodo === 'tarjeta' ? 'selected' : ''}`}
-                  onClick={() => setMetodo('tarjeta')}
-                >
-                  <div className="pg-metodo-icon">💳</div>
-                  <div className="pg-metodo-info">
-                    <div className="pg-metodo-nombre">Tarjeta de débito / crédito</div>
-                    <div className="pg-metodo-desc">Terminal disponible en caja</div>
-                  </div>
-                  <div className={`pg-radio ${metodo === 'tarjeta' ? 'active' : ''}`}></div>
-                </div>
-
-                <div
-                  className={`pg-metodo ${metodo === 'qr' ? 'selected' : ''}`}
-                  onClick={() => setMetodo('qr')}
-                >
-                  <div className="pg-metodo-icon">📱</div>
-                  <div className="pg-metodo-info">
-                    <div className="pg-metodo-nombre">Código QR / CoDi</div>
-                    <div className="pg-metodo-desc">Paga con tu app bancaria</div>
-                  </div>
-                  <div className={`pg-radio ${metodo === 'qr' ? 'active' : ''}`}></div>
-                </div>
-              </div>
-
-              {/* Detalle efectivo */}
-              {metodo === 'efectivo' && (
-                <div className="pg-detalle">
-                  <div className="pg-detalle-label">¿Con cuánto pagas? (opcional)</div>
-                  <div className="pg-input-wrap">
-                    <span className="pg-peso">$</span>
-                    <input
-                      className="pg-input"
-                      type="number"
-                      min={total}
-                      placeholder={`${total.toFixed(2)}`}
-                      value={efectivoConque}
-                      onChange={e => setEfectivoConque(e.target.value)}
-                    />
-                  </div>
-                  {efectivoConque && parseFloat(efectivoConque) < total && (
-                    <div className="pg-error">El monto es menor al total a pagar</div>
-                  )}
-                  {cambioEfectivo && parseFloat(efectivoConque) >= total && (
-                    <div className="pg-cambio">
-                      <span>Tu cambio será:</span>
-                      <span className="pg-cambio-val">${cambioEfectivo}</span>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Detalle tarjeta */}
-              {metodo === 'tarjeta' && (
-                <div className="pg-detalle pg-info-box">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                  Dirígete a caja con tu número de pedido. La terminal estará lista para procesarlo.
-                </div>
-              )}
-
-              {/* Detalle QR */}
-              {metodo === 'qr' && (
-                <div className="pg-detalle pg-info-box">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                  Al confirmar, se generará un QR que podrás escanear con tu app de banco o de pagos.
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* DERECHA — RESUMEN */}
-          <div className="pd-right">
-            <div className="pd-ticket-toggle">
-              <div className="pd-toggle-left">
-                <span className="pd-toggle-icon">🧾</span>
-                <span className="pd-toggle-label">Resumen del pedido</span>
-              </div>
-              <span className="pd-toggle-total">${total.toFixed(2)}</span>
-            </div>
-
-            <div className="pd-ticket-paper">
-              <div className="pd-ticket-inner">
-                <div className="pd-t-brand">CAFETERÍA 2 ITLC</div>
-                <div className="pd-t-info">
-                  <div className="pd-t-info-row">Productos: <span>{carrito.reduce((a, b) => a + b.qty, 0)}</span></div>
-                  <div className="pd-t-info-row">Método: <span>{metodo.charAt(0).toUpperCase() + metodo.slice(1)}</span></div>
-                  {nota && <div className="pd-t-info-row">Nota: <span>{nota}</span></div>}
-                </div>
-                <hr className="pd-t-dash"/>
-                {carrito.map(it => (
-                  <div key={it.id_producto} className="pd-t-row">
-                    <span className="pd-t-rname">{it.n} ×{it.qty}</span>
-                    <span className="pd-t-rprice">${(it.p * it.qty).toFixed(2)}</span>
-                  </div>
-                ))}
-                <hr className="pd-t-dash"/>
-                <div className="pd-t-total-row">
-                  <span className="pd-t-total-lbl">Total:</span>
-                  <span className="pd-t-total-val">${total.toFixed(2)}</span>
-                </div>
-              </div>
-              <div className="pd-ticket-bottom"></div>
-            </div>
-
-            {errorPago && (
-              <div ref={errorRef} className="pg-error" style={{ marginBottom: '10px', textAlign: 'center' }}>{errorPago}</div>
-            )}
-
-            <button
-              className="pd-pagar-btn oculto-movil"
-              disabled={procesando || (metodo === 'efectivo' && efectivoConque && parseFloat(efectivoConque) < total)}
-              onClick={confirmar}
-            >
-              {procesando ? 'PROCESANDO...' : 'CONFIRMAR PEDIDO'}
-            </button>
-            <div className="pd-secure">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              Tu pedido se registra al confirmar
-            </div>
-          </div>
-
-        </div>
+        <Link to="/pedido" className="cl-btn cl-btn-secundario"><Icono nombre="flechaIzq" tamano={18} /> Volver al carrito</Link>
       </div>
 
-      <BarraAccionMovil
-        total={total}
-        textoBoton={procesando ? 'Procesando…' : 'Confirmar pedido'}
-        onClick={confirmar}
-        deshabilitado={procesando || Boolean(metodo === 'efectivo' && efectivoConque && parseFloat(efectivoConque) < total)}
-      />
-    </div>
+      <div className="pg-columnas">
+        <section>
+          <div className="pg-metodos" role="radiogroup" aria-label="Método de pago">
+            {METODOS.map(m => (
+              <button key={m.clave} type="button" role="radio" aria-checked={metodo === m.clave}
+                className={`pg-metodo${metodo === m.clave ? ' activo' : ''}`} onClick={() => setMetodo(m.clave)}>
+                <span className="pg-metodo-icono"><Icono nombre={m.icono} tamano={24} /></span>
+                <span className="pg-metodo-texto">
+                  <strong>{m.titulo}</strong>
+                  <small>{m.desc}</small>
+                </span>
+                <span className="pg-radio" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+
+          <div className="pg-como">
+            <h2>¿Qué sigue?</h2>
+            <ol>
+              <li><strong>Tu pedido llega a cocina</strong> en cuanto lo confirmes.</li>
+              <li><strong>Sigue su estado</strong> en “Mis pedidos”: recibido, en preparación y listo.</li>
+              <li><strong>Pasa a caja con tu folio</strong>, paga y recoge.</li>
+            </ol>
+          </div>
+
+          {error && <div ref={errorRef} className="cl-alerta cl-alerta-error" role="alert">{error}</div>}
+        </section>
+
+        <aside className="cl-tarjeta pg-resumen">
+          <h2>Tu pedido</h2>
+          <ul>
+            {carrito.map(it => (
+              <li key={it.id_producto}>
+                <ProductoImagen producto={{ nombre: it.n, imagen_url: it.img, categoria: it.cat, subcategoria: it.sub }} tamano={40} radio={10} />
+                <span className="pg-item-nombre"><b>{it.qty}×</b> {it.n}</span>
+                <span className="pg-item-precio">{dinero(it.p * it.qty)}</span>
+              </li>
+            ))}
+          </ul>
+          {nota && <p className="pg-nota"><strong>Nota:</strong> {nota}</p>}
+          <div className="pg-total"><span>Total ({totalItems})</span><strong>{dinero(totalPrecio)}</strong></div>
+          <button type="button" className="cl-btn cl-btn-primario cl-btn-grande cl-btn-bloque" onClick={confirmar} disabled={procesando}>
+            {textoBoton}
+          </button>
+          <p className="pg-legal"><Icono nombre="info" tamano={15} /> Al confirmar, tu pedido se envía a cocina. El pago se hace en caja.</p>
+        </aside>
+      </div>
+
+      <BarraAccionMovil total={totalPrecio} textoBoton={procesando ? 'Enviando…' : 'Confirmar pedido'} onClick={confirmar} deshabilitado={procesando} />
+    </ClienteLayout>
   )
 }
-
-export default Pago

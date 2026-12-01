@@ -167,6 +167,10 @@ export function resolverDemo(method, url, dataRaw) {
     }
   }
   if (m === 'get' && u === '/pedidos/todos') return pedidos
+  // "Mis pedidos" del cliente en modo demo: los que hizo en esta sesión
+  if (m === 'get' && u === '/pedidos/mis') {
+    return pedidos.filter(x => x.nombre === 'Tú (demo)').map(x => ({ ...x, estado_pago: 'pendiente' }))
+  }
   if (m === 'get' && u === '/usuarios') return usuarios
 
   // Mutaciones demo

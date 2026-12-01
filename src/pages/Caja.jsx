@@ -20,6 +20,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import api from '../api/axios'
 import PersonalLayout from '../components/PersonalLayout'
+import Icono from '../components/Icono'
+import { iconoCategoria } from '../utils/catalogo'
 import { BarraAccionMovil } from '../components/BarraInferior'
 import { useSondeo, useAhora } from '../hooks/useSondeo'
 import {
@@ -38,9 +40,9 @@ const ICONOS = {
 }
 
 const METODOS = [
-  { clave: 'efectivo', texto: 'Efectivo', icono: '💵' },
-  { clave: 'tarjeta',  texto: 'Tarjeta',  icono: '💳' },
-  { clave: 'qr',       texto: 'QR / CoDi', icono: '📱' },
+  { clave: 'efectivo', texto: 'Efectivo', icono: 'dinero' },
+  { clave: 'tarjeta',  texto: 'Tarjeta',  icono: 'tarjeta' },
+  { clave: 'qr',       texto: 'QR / CoDi', icono: 'qr' },
 ]
 
 // Color de la etiqueta según el estado del pedido / del pago
@@ -84,7 +86,7 @@ function FormaDePago({ total, metodo, setMetodo, recibido, setRecibido }) {
         {METODOS.map(m => (
           <button key={m.clave} type="button" role="radio" aria-checked={metodo === m.clave}
             className={`cj-metodo${metodo === m.clave ? ' activo' : ''}`} onClick={() => setMetodo(m.clave)}>
-            <span className="cj-metodo-icono">{m.icono}</span>{m.texto}
+            <span className="cj-metodo-icono"><Icono nombre={m.icono} tamano={24} /></span>{m.texto}
           </button>
         ))}
       </div>
@@ -291,7 +293,7 @@ function VistaPedidos({ avisar, alCambiarConteo }) {
 
       {!cargando && visibles.length === 0 ? (
         <div className="ps-tarjeta ps-vacio">
-          <div className="ps-vacio-icono">🧾</div>
+          <div className="ps-vacio-icono"><Icono nombre="recibo" tamano={44} grosor={1.5} /></div>
           <div className="ps-vacio-titulo">{filtro === 'hoy' ? 'Aún no hay pedidos hoy' : 'No hay pedidos aquí'}</div>
           <div>Los pedidos de la app y del mostrador aparecen automáticamente.</div>
         </div>
@@ -390,7 +392,7 @@ function VistaNuevaVenta({ avisar }) {
   if (resultado) {
     return (
       <div className="ps-tarjeta cj-exito">
-        <div className="cj-exito-icono">✓</div>
+        <div className="cj-exito-icono"><Icono nombre="check" tamano={32} grosor={2.5} /></div>
         <h2>Venta registrada</h2>
         <p>El pedido ya está en la pantalla de cocina.</p>
         <div className="cj-exito-folio">{resultado.folio}</div>
@@ -421,7 +423,7 @@ function VistaNuevaVenta({ avisar }) {
           {categorias.map(c => (
             <button key={c.id_categoria} type="button" className={`ps-pildora${categoria === c.id_categoria ? ' activa' : ''}`}
               onClick={() => { setCategoria(c.id_categoria); setBusqueda('') }}>
-              {c.icono} {c.nombre}
+              <Icono nombre={iconoCategoria(c.nombre)} tamano={16} /> {c.nombre}
             </button>
           ))}
         </div>
@@ -535,13 +537,13 @@ function VistaCorte() {
       <div className="cj-corte-grid">
         {METODOS.map(m => (
           <div key={m.clave} className="ps-tarjeta cj-corte-card">
-            <div className="cj-corte-card-cab"><span>{m.icono}</span>{m.texto}</div>
+            <div className="cj-corte-card-cab"><Icono nombre={m.icono} tamano={18} />{m.texto}</div>
             <div className="cj-corte-card-val">{dinero(cobrado.por_metodo[m.clave]?.total)}</div>
             <div className="cj-corte-card-sub">{plural(cobrado.por_metodo[m.clave]?.pedidos || 0, 'cobro', 'cobros')}</div>
           </div>
         ))}
         <div className="ps-tarjeta cj-corte-card cj-corte-pendiente">
-          <div className="cj-corte-card-cab"><span>⏳</span>Por cobrar</div>
+          <div className="cj-corte-card-cab"><Icono nombre="reloj_arena" tamano={18} />Por cobrar</div>
           <div className="cj-corte-card-val">{dinero(por_cobrar.total)}</div>
           <div className="cj-corte-card-sub">{plural(por_cobrar.pedidos, 'pedido sin pagar', 'pedidos sin pagar')}</div>
         </div>

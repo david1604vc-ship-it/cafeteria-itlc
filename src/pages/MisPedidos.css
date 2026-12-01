@@ -1,0 +1,45 @@
+/* MisPedidos.css — estado de los pedidos del cliente (usa --c-...) */
+
+.mp-seccion { margin-bottom: 30px; }
+.mp-seccion h2 { font-size: 18px; font-weight: 800; margin-bottom: 12px; }
+.mp-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+
+.mp-pedido { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.mp-listo { border-color: #a5d6a7; box-shadow: 0 0 0 4px rgba(46, 125, 50, 0.08), var(--c-sombra); }
+.mp-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.mp-folio { display: block; font-size: 24px; font-weight: 800; color: var(--c-tinta); letter-spacing: -0.01em; line-height: 1.1; }
+.mp-fecha { font-size: 13px; color: var(--c-tenue); }
+
+/* Línea de progreso */
+.mp-progreso { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
+.mp-progreso li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.mp-progreso li::before {
+  content: ''; position: absolute; top: 14px; left: -50%; width: 100%; height: 3px; background: var(--c-borde); z-index: 0;
+}
+.mp-progreso li:first-child::before { display: none; }
+.mp-progreso li.hecho::before, .mp-progreso li.actual::before { background: var(--c-primario); }
+.mp-punto {
+  position: relative; z-index: 1; width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 13px; font-weight: 800;
+  background: var(--c-superficie); border: 2px solid var(--c-borde); color: var(--c-tenue);
+}
+.mp-progreso li.hecho .mp-punto { background: var(--c-primario); border-color: var(--c-primario); color: #fff; }
+.mp-progreso li.actual .mp-punto { border-color: var(--c-primario); color: var(--c-primario-oscuro); box-shadow: 0 0 0 4px rgba(0, 169, 189, 0.15); }
+.mp-listo .mp-progreso li.actual .mp-punto { background: var(--c-ok); border-color: var(--c-ok); color: #fff; box-shadow: 0 0 0 4px rgba(46, 125, 50, 0.15); }
+.mp-paso-texto { font-size: 12.5px; font-weight: 600; color: var(--c-tenue); }
+.mp-progreso li.actual .mp-paso-texto { color: var(--c-tinta); font-weight: 800; }
+
+.mp-mensaje { font-size: 15px; font-weight: 600; color: var(--c-tinta); padding: 10px 12px; border-radius: 10px; background: var(--c-fondo); }
+.mp-listo .mp-mensaje { background: var(--c-ok-suave); color: var(--c-ok); }
+
+.mp-productos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.mp-productos li { display: flex; align-items: center; gap: 10px; font-size: 14.5px; color: var(--c-tinta); }
+.mp-productos b { color: var(--c-primario-oscuro); }
+
+.mp-pie { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px dashed var(--c-borde); font-size: 13.5px; color: var(--c-tenue); }
+.mp-pie strong { font-size: 18px; color: var(--c-tinta); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 640px) {
+  .mp-lista { grid-template-columns: 1fr; }
+  .mp-pedido { padding: 16px; }
+}

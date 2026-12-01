@@ -18,6 +18,7 @@
 
 import './PersonalLayout.css'
 import BarraInferior from './BarraInferior'
+import Icono from './Icono'
 import { cerrarSesion, usuarioActual } from '../utils/sesion'
 import { ETIQUETA_ROL } from '../utils/formato'
 import { useAhora } from '../hooks/useSondeo'
@@ -45,7 +46,7 @@ export default function PersonalLayout({
       {/* ── Menú lateral (pantallas grandes) ── */}
       <aside className="ps-lateral">
         <div className="ps-marca">
-          <span className="ps-marca-icono">☕</span>
+          <span className="ps-marca-icono"><Icono nombre="cafe" tamano={22} /></span>
           <div>
             <div className="ps-marca-nombre">Cafetería 2</div>
             <div className="ps-marca-rol">{ETIQUETA_ROL[rol] || rol}</div>

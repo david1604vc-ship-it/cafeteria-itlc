@@ -1,114 +1,167 @@
-import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
-import api from '../api/axios'
-import ClienteSidebar from '../components/ClienteSidebar'
-import './Home.css'
-import { useScrollSidebar } from '../hooks/useScrollSidebar'
+// =====================================================================
+//  pages/Home.jsx — Inicio del CLIENTE
+// ---------------------------------------------------------------------
+//  1. Aviso del pedido en curso (si el cliente tiene uno sin entregar)
+//  2. Portada con el mensaje principal y accesos a las categorías
+//  3. "Cómo funciona" en 3 pasos
+//  4. Promociones (tabla promociones)
+//  5. Productos populares
+// =====================================================================
 
-function Home() {
-  useScrollSidebar()
+import { useState, useEffect } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import api from '../api/axios'
+import ClienteLayout from '../components/ClienteLayout'
+import TarjetaProducto from '../components/TarjetaProducto'
+import Icono from '../components/Icono'
+import { estiloCategoria, iconoCategoria } from '../utils/catalogo'
+import { usuarioActual } from '../utils/sesion'
+import './Home.css'
+
+const PASOS = [
+  { icono: 'menu',     titulo: 'Elige',    texto: 'Explora el menú y agrega lo que se te antoje.' },
+  { icono: 'check',    titulo: 'Confirma', texto: 'Envía tu pedido: llega directo a cocina.' },
+  { icono: 'dinero',   titulo: 'Recoge',   texto: 'Cuando esté listo, paga en caja con tu folio.' },
+]
+
+const ACTIVOS = ['pendiente', 'preparando', 'listo']
+
+// Saludo según la hora del día
+const saludo = () => {
+  const h = new Date().getHours()
+  return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'
+}
+
+export default function Home() {
   const navigate = useNavigate()
+  const usuario = usuarioActual()
   const [promos, setPromos] = useState([])
-  const [destacados, setDestacados] = useState([])
+  const [categorias, setCategorias] = useState([])
+  const [populares, setPopulares] = useState([])
+  const [pedidoActivo, setPedidoActivo] = useState(null)
+  const [cargando, setCargando] = useState(true)
 
   useEffect(() => {
     let vivo = true
     ;(async () => {
-      try {
-        const [pr, prods] = await Promise.all([
-          api.get('/menu/promociones').catch(() => ({ data: [] })),
-          api.get('/menu/productos'),
-        ])
-        if (!vivo) return
-        setPromos(pr.data)
-        // Destacados: 4 productos de comida para la sección "populares"
-        setDestacados(prods.data.filter(p => p.id_categoria === 1).slice(0, 4))
-      } catch {
-        // silencioso: el home funciona sin promos
-      }
+      // Cada consulta es independiente: si una falla, el resto se muestra
+      const [pr, cats, prods, mis] = await Promise.all([
+        api.get('/menu/promociones').catch(() => ({ data: [] })),
+        api.get('/menu/categorias').catch(() => ({ data: [] })),
+        api.get('/menu/productos').catch(() => ({ data: [] })),
+        api.get('/pedidos/mis').catch(() => ({ data: [] })),
+      ])
+      if (!vivo) return
+      setPromos(pr.data)
+      setCategorias(cats.data.filter(c => c.nombre !== 'Promociones'))
+      // Populares: algunos de cada categoría (solo productos con precio)
+      const conPrecio = prods.data.filter(p => Number(p.precio) > 0)
+      const porCategoria = {}
+      for (const p of conPrecio) (porCategoria[p.categoria] ||= []).push(p)
+      setPopulares(Object.values(porCategoria).flatMap(lista => lista.slice(0, 2)).slice(0, 8))
+      // Si hay uno listo, ese es el más importante de avisar
+      setPedidoActivo(mis.data.find(p => p.estado === 'listo') || mis.data.find(p => ACTIVOS.includes(p.estado)) || null)
+      setCargando(false)
     })()
     return () => { vivo = false }
   }, [])
 
   return (
-    <div className="layout">
-      <ClienteSidebar variante="home" activo="inicio" />
+    <ClienteLayout activo="inicio">
+      {/* ── Pedido en curso ── */}
+      {pedidoActivo && (
+        <Link to="/mis-pedidos" className={`ho-aviso ho-aviso-${pedidoActivo.estado}`}>
+          <span className="ho-aviso-icono">
+            <Icono nombre={pedidoActivo.estado === 'listo' ? 'checkCirculo' : 'reloj'} tamano={22} />
+          </span>
+          <span className="ho-aviso-texto">
+            <strong>
+              {pedidoActivo.estado === 'listo'
+                ? `¡Tu pedido ${pedidoActivo.folio} está listo! Pasa a caja.`
+                : `Tu pedido ${pedidoActivo.folio} está ${pedidoActivo.estado === 'preparando' ? 'en preparación' : 'recibido en cocina'}`}
+            </strong>
+            <small>Toca para ver el estado</small>
+          </span>
+          <Icono nombre="flechaDer" tamano={20} />
+        </Link>
+      )}
 
-      <div className="main" id="main">
-        <div className="hero">
-          <div className="dots-deco">
-            {Array(15).fill(0).map((_, i) => <div key={i} className="d"></div>)}
+      {/* ── Portada ── */}
+      <section className="ho-portada">
+        <div className="ho-portada-texto">
+          <span className="ho-eyebrow">{saludo()}{usuario?.nombre ? `, ${usuario.nombre}` : ''}</span>
+          <h1>Pide desde tu celular y recoge <span>sin hacer fila.</span></h1>
+          <p>El menú de la Cafetería 2 del ITLC, a un toque. Tu pedido llega directo a cocina y pagas en caja al recogerlo.</p>
+          <div className="ho-portada-acciones">
+            <button type="button" className="cl-btn cl-btn-primario cl-btn-grande" onClick={() => navigate('/menu')}>
+              Ver el menú <Icono nombre="flechaDer" tamano={18} />
+            </button>
+            <button type="button" className="cl-btn cl-btn-secundario cl-btn-grande" onClick={() => navigate('/mis-pedidos')}>
+              Mis pedidos
+            </button>
           </div>
-          <div className="hero-text">
-            <div className="hero-title">Tu comida favorita<br/><span>en segundos</span></div>
-            <p className="hero-desc">Explora el menú de la cafetería<br/>y realiza tu pedido fácilmente.</p>
-            <p className="hero-desc2">Realiza tu pedido y paga tu comida<br/>de la cafetería de forma rápida.</p>
-            <button className="hero-btn" onClick={() => navigate('/menu')}>Ver menú</button>
-          </div>
-          <div className="hero-img">☕</div>
         </div>
 
-        <div className="section-title">Promociones</div>
-        <div className="promos-grid">
-          {promos.length === 0 ? (
-            <>
-              <div className="promo-card">
-                <div className="promo-info">
-                  <div className="promo-badge badge-combo">Combo del día</div>
-                  <div className="promo-name">Sándwich + Bebida</div>
-                  <p className="promo-desc">Disfruta nuestro combo especial del día.</p>
-                  <div className="promo-price">$85.00</div>
-                </div>
-                <div className="promo-img">🥪</div>
-              </div>
-              <div className="promo-card">
-                <div className="promo-info">
-                  <div className="promo-badge badge-desc">Descuento</div>
-                  <div className="promo-name">Descuento en café</div>
-                  <p className="promo-desc">Todos los miércoles 20% de descuento en cafés seleccionados.</p>
-                  <div className="promo-price promo-off">20% OFF</div>
-                </div>
-                <div className="promo-img">☕</div>
-              </div>
-            </>
-          ) : promos.map(pr => (
-            <div key={pr.id_promocion} className="promo-card">
-              <div className="promo-info">
-                <div className={`promo-badge ${pr.descuento && pr.descuento.includes('%') ? 'badge-desc' : 'badge-combo'}`}>
-                  {pr.descuento || 'Promo'}
-                </div>
-                <div className="promo-name">{pr.titulo}</div>
-                <p className="promo-desc">{pr.descripcion}</p>
-                {pr.producto_nombre && (
-                  <div className="promo-price">{pr.producto_nombre}</div>
-                )}
-              </div>
-              <div className="promo-img">🏷️</div>
-            </div>
-          ))}
+        <div className="ho-categorias" aria-label="Categorías">
+          {(cargando ? [{}, {}, {}, {}] : categorias).map((c, i) => {
+            if (!c.nombre) return <div key={i} className="ho-cat cl-esqueleto" />
+            const estilo = estiloCategoria(c.nombre)
+            return (
+              <Link key={c.id_categoria} to={`/menu?cat=${c.id_categoria}`} className="ho-cat"
+                style={{ background: estilo.fondo, color: estilo.color }}>
+                <Icono nombre={iconoCategoria(c.nombre)} tamano={30} grosor={1.7} />
+                <span>{c.nombre}</span>
+              </Link>
+            )
+          })}
         </div>
+      </section>
 
-        {destacados.length > 0 && (
-          <>
-            <div className="section-title" style={{ marginTop: '34px' }}>Los más pedidos</div>
-            <div className="promos-grid">
-              {destacados.map(p => (
-                <div key={p.id_producto} className="promo-card" style={{ cursor: 'pointer' }} onClick={() => navigate('/menu')}>
-                  <div className="promo-info">
-                    <div className="promo-badge badge-combo">{p.unidad || 'Disponible'}</div>
-                    <div className="promo-name">{p.nombre}</div>
-                    <p className="promo-desc">{p.descripcion}</p>
-                    <div className="promo-price">${Number(p.precio).toFixed(2)}</div>
-                  </div>
-                  <div className="promo-img">🍽️</div>
-                </div>
-              ))}
+      {/* ── Cómo funciona ── */}
+      <section className="ho-pasos">
+        {PASOS.map((p, i) => (
+          <div key={p.titulo} className="ho-paso">
+            <span className="ho-paso-num">{i + 1}</span>
+            <span className="ho-paso-icono"><Icono nombre={p.icono} tamano={20} /></span>
+            <div>
+              <h3>{p.titulo}</h3>
+              <p>{p.texto}</p>
             </div>
-          </>
-        )}
-      </div>
-    </div>
+          </div>
+        ))}
+      </section>
+
+      {/* ── Promociones ── */}
+      {promos.length > 0 && (
+        <section className="ho-seccion">
+          <div className="ho-seccion-cab">
+            <h2>Promociones</h2>
+          </div>
+          <div className="ho-promos">
+            {promos.map(pr => (
+              <article key={pr.id_promocion} className="ho-promo">
+                <span className="ho-promo-etiqueta">{pr.descuento || 'Promo'}</span>
+                <h3>{pr.titulo}</h3>
+                <p>{pr.descripcion}</p>
+                {pr.producto_nombre && <span className="ho-promo-prod"><Icono nombre="etiqueta" tamano={14} /> {pr.producto_nombre}</span>}
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ── Populares ── */}
+      <section className="ho-seccion">
+        <div className="ho-seccion-cab">
+          <h2>Lo más pedido</h2>
+          <Link to="/menu" className="cl-btn cl-btn-texto">Ver todo el menú <Icono nombre="flechaDer" tamano={16} /></Link>
+        </div>
+        <div className="ho-grid">
+          {cargando
+            ? [1, 2, 3, 4].map(i => <div key={i} className="cl-esqueleto" style={{ height: 300 }} />)
+            : populares.map(p => <TarjetaProducto key={p.id_producto} producto={p} />)}
+        </div>
+      </section>
+    </ClienteLayout>
   )
 }
-
-export default Home

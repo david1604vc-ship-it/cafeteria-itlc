@@ -1,133 +1,55 @@
-import { useState, useEffect, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+// =====================================================================
+//  pages/Menu.jsx — Menú del CLIENTE
+// ---------------------------------------------------------------------
+//  - Buscador por nombre o descripción
+//  - Filtros por categoría (Comida, Bebidas…) y, dentro de una categoría,
+//    por subcategoría (Café, Frappés…)
+//  - Tarjetas de producto con "Agregar" o controles de cantidad
+//  - En celular, una barra fija "Ver carrito" cuando hay productos
+//
+//  La categoría elegida se guarda en la URL (/menu?cat=2) para que el
+//  Inicio pueda mandar directo a una categoría y el botón "atrás" funcione.
+// =====================================================================
+
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import api from '../api/axios'
-import ClienteSidebar from '../components/ClienteSidebar'
-import './Menu.css'
-import { useScrollSidebar } from '../hooks/useScrollSidebar'
+import ClienteLayout from '../components/ClienteLayout'
+import TarjetaProducto from '../components/TarjetaProducto'
+import Icono from '../components/Icono'
+import { BarraAccionMovil } from '../components/BarraInferior'
 import { useCart } from '../context/CartContext'
+import { iconoCategoria, nombreSubcategoria } from '../utils/catalogo'
+import './Menu.css'
 
-// ── Constantes de presentación ────────────────────────────────────────────
+// Quita acentos y mayúsculas para buscar "cafe" y encontrar "Café"
+const normalizar = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
-// Emoji por subcategoría (fallback cuando el producto no tiene imagen)
-const EMOJI_SUB = {
-  sandwich: '🥪', torta: '🫓', antojitos: '🌮', combos: '🍱', otros: '🍽️',
-  cafe: '☕', frappe: '🍫', jugo: '🍊', licuado: '🥛',
-  pastel: '🍰', muffin: '🧁',
-  refresco: '🥤', botana: '🍟', dulce: '🍬',
-}
-
-const EMOJI_DEFECTO = {
-  Comida: '🍽️', Bebidas: '🥤', Postres: '🍰', Otros: '🛍️', Promociones: '🏷️',
-}
-
-const emojiDe = (prod) =>
-  prod.imagen_url ||
-  EMOJI_SUB[prod.subcategoria] ||
-  EMOJI_DEFECTO[prod.categoria] ||
-  prod.categoria_icono ||
-  '🍽️'
-
-const prettySub = (sub) => sub.charAt(0).toUpperCase() + sub.slice(1)
-
-// Las reseñas viven solo en el navegador (todavía no se guardan en el backend),
-// por eso se empieza sin reseñas en lugar de mostrar reseñas inventadas.
-const RESENAS_INICIALES = {}
-
-// ── Componentes puros ─────────────────────────────────────────────────────
-
-// Muestra el promedio real de reseñas (solo lectura). Sin reseñas, lo dice.
-function StarRow({ prod, promedio, numResenas, onVerResenas }) {
-  return (
-    <div>
-      <div className="mn-stars-row">
-        {numResenas > 0 ? (
-          <>
-            {[1,2,3,4,5].map(v => (
-              <span key={v} className="mn-star">{v <= Math.round(promedio) ? '⭐' : '☆'}</span>
-            ))}
-            <span className="mn-rcount">{promedio.toFixed(1)} · {numResenas} {numResenas === 1 ? 'reseña' : 'reseñas'}</span>
-          </>
-        ) : (
-          <span className="mn-rcount">Sin reseñas todavía</span>
-        )}
-      </div>
-      <span className="mn-reviews-link" onClick={() => onVerResenas(prod)}>
-        {numResenas > 0 ? 'Ver reseñas ›' : 'Escribir una reseña ›'}
-      </span>
-    </div>
-  )
-}
-
-function CardHoriz({ prod, fav, onToggleFav, onAdd, promedio, numResenas, onVerResenas }) {
-  return (
-    <div className="mn-card-horiz">
-      <div className="mn-card-img">{prod.i}</div>
-      <div className="mn-card-body">
-        <div className="mn-card-name">{prod.nombre}</div>
-        <div className="mn-card-desc">{prod.descripcion}</div>
-        <div className="mn-card-unit">{prod.unidad}</div>
-        <StarRow prod={prod} promedio={promedio} numResenas={numResenas} onVerResenas={onVerResenas} />
-        <div className="mn-card-footer">
-          <span className="mn-card-price">${Number(prod.precio).toFixed(2)}</span>
-          <div className="mn-card-actions">
-            <button
-              className={`mn-fav-btn ${fav ? 'active' : ''}`}
-              onClick={() => onToggleFav(prod.id_producto)}
-              title="Agregar a favoritos"
-            >
-              {fav ? '❤️' : '🤍'}
-            </button>
-            <button className="mn-add-btn" onClick={() => onAdd(prod)}>+</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-
-// ── Página ────────────────────────────────────────────────────────────────
-
-function Menu() {
+export default function Menu() {
   const navigate = useNavigate()
-  const { agregarItem, totalItems, totalPrecio } = useCart()
+  const [params, setParams] = useSearchParams()
+  const { totalItems, totalPrecio } = useCart()
 
-  const [screen, setScreen] = useState('menu')
-  const [secActiva, setSecActiva] = useState(null)
-  const [chipActivo, setChipActivo] = useState('todos')
-  const [tabActivo, setTabActivo] = useState('menu')
-  const [busqueda, setBusqueda] = useState('')
-  const [showDrop, setShowDrop] = useState(false)
-  const [favoritos, setFavoritos] = useState({})
-  const [resenasScreen, setResenasScreen] = useState(false)
-  const [prodActivo, setProdActivo] = useState(null)
-  const [arStar, setArStar] = useState(0)
-  const [arText, setArText] = useState('')
-  const [filterStar, setFilterStar] = useState(0)
-  const [resenas, setResenas] = useState(RESENAS_INICIALES)
-
-  // Datos de la API
   const [categorias, setCategorias] = useState([])
   const [productos, setProductos] = useState([])
   const [cargando, setCargando] = useState(true)
-  const [errorApi, setErrorApi] = useState('')
+  const [error, setError] = useState('')
+  const [busqueda, setBusqueda] = useState('')
+  const [sub, setSub] = useState(null)
 
-  useScrollSidebar()
+  const categoriaId = params.get('cat') ? Number(params.get('cat')) : null
 
   useEffect(() => {
     let vivo = true
     ;(async () => {
       try {
-        const [cats, prods] = await Promise.all([
-          api.get('/menu/categorias'),
-          api.get('/menu/productos'),
-        ])
+        const [cats, prods] = await Promise.all([api.get('/menu/categorias'), api.get('/menu/productos')])
         if (!vivo) return
         setCategorias(cats.data)
-        setProductos(prods.data.map(p => ({ ...p, i: emojiDe(p) })))
+        // Productos de $0 (p. ej. avisos de promoción) no se pueden pedir
+        setProductos(prods.data.filter(p => Number(p.precio) > 0))
       } catch {
-        if (!vivo) return
-        setErrorApi('No se pudo cargar el menú. Intenta recargar la página.')
+        if (vivo) setError('No se pudo cargar el menú. Revisa tu conexión e inténtalo de nuevo.')
       } finally {
         if (vivo) setCargando(false)
       }
@@ -135,347 +57,127 @@ function Menu() {
     return () => { vivo = false }
   }, [])
 
-  // Secciones derivadas de la BD: una por categoría con productos
-  const secciones = useMemo(() => {
-    return categorias
-      .map(cat => ({
-        id: cat.id_categoria,
-        key: String(cat.id_categoria),
-        nombre: cat.nombre,
-        icono: cat.icono || EMOJI_DEFECTO[cat.nombre] || '🍽️',
-        esPromo: cat.nombre === 'Promociones',
-        prods: productos.filter(p => p.id_categoria === cat.id_categoria),
-      }))
-      .filter(s => s.prods.length > 0)
-  }, [categorias, productos])
-
-  const seccionesNormales = secciones.filter(s => !s.esPromo)
-  const seccionPromos = secciones.find(s => s.esPromo)
-  const secActual = secciones.find(s => s.key === secActiva)
-
-  // Chips: subcategorías presentes en los productos de la sección
-  const chipsActual = useMemo(() => {
-    if (!secActual) return []
-    const subs = [...new Set(secActual.prods.map(p => p.subcategoria).filter(Boolean))]
-    return [
-      { k: 'todos', l: 'Todos' },
-      ...subs.map(s => ({ k: s, l: `${EMOJI_SUB[s] || '•'} ${prettySub(s)}` })),
-    ]
-  }, [secActual])
-
-  const prodsFull = useMemo(() => {
-    if (!secActual) return []
-    return chipActivo === 'todos'
-      ? secActual.prods
-      : secActual.prods.filter(p => p.subcategoria === chipActivo)
-  }, [secActual, chipActivo])
-
-  const starsStr = (n) => '⭐'.repeat(n) + '☆'.repeat(5 - n)
-  const getAvg = (nombre) => {
-    const rs = resenas[nombre] || []
-    if (rs.length === 0) return '0.0'
-    return (rs.reduce((a, b) => a + b.s, 0) / rs.length).toFixed(1)
-  }
-  const numResenasDe = (prod) => (resenas[prod.nombre] || []).length
-
-  const toggleFav = (id) => setFavoritos(prev => ({ ...prev, [id]: !prev[id] }))
-
-  const openResenas = (prod) => {
-    setProdActivo(prod)
-    setFilterStar(0)
-    setArStar(0)
-    setArText('')
-    setResenasScreen(true)
-    window.scrollTo(0, 0)
-  }
-
-  const submitResena = () => {
-    if (!arStar) { alert('Selecciona una calificación'); return }
-    if (!arText.trim()) { alert('Escribe un comentario'); return }
-    setResenas(prev => ({
-      ...prev,
-      [prodActivo.nombre]: [{ u: 'Tú', s: arStar, t: arText, f: 'Hoy' }, ...(prev[prodActivo.nombre] || [])]
-    }))
-    setArStar(0)
-    setArText('')
-  }
-
-  const openFull = (key) => {
-    setSecActiva(key)
-    setChipActivo('todos')
-    setScreen('full')
-    setTabActivo(key)
-  }
-
-  const volverMenu = () => {
-    setScreen('menu')
-    setTabActivo('menu')
-  }
-
-  const resultados = busqueda.trim()
-    ? productos.filter(p => p.nombre.toLowerCase().includes(busqueda.toLowerCase()))
-    : []
-
-  const renderCard = (p) => (
-    <CardHoriz
-      key={p.id_producto}
-      prod={p}
-      fav={!!favoritos[p.id_producto]}
-      onToggleFav={toggleFav}
-      onAdd={agregarItem}
-      promedio={parseFloat(getAvg(p.nombre))}
-      numResenas={numResenasDe(p)}
-      onVerResenas={openResenas}
-    />
+  // Solo categorías que tienen productos
+  const categoriasConProductos = useMemo(
+    () => categorias.filter(c => productos.some(p => p.id_categoria === c.id_categoria)),
+    [categorias, productos]
   )
 
-  if (cargando) {
-    return (
-      <div className="mn-layout">
-        <ClienteSidebar variante="mn" activo="menu" />
-        <div className="mn-main" id="main" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}>
-          <div style={{ textAlign: 'center', color: '#9abdc1' }}>
-            <div style={{ fontSize: '40px', marginBottom: '10px' }}>☕</div>
-            Cargando el menú...
-          </div>
-        </div>
-      </div>
-    )
+  const elegirCategoria = (id) => {
+    setSub(null)
+    setBusqueda('')
+    setParams(id ? { cat: String(id) } : {}, { replace: true })
   }
 
-  if (errorApi) {
-    return (
-      <div className="mn-layout">
-        <ClienteSidebar variante="mn" activo="menu" />
-        <div className="mn-main" id="main" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}>
-          <div style={{ textAlign: 'center', color: '#ef5350', padding: '20px' }}>
-            <div style={{ fontSize: '40px', marginBottom: '10px' }}>⚠️</div>
-            {errorApi}
-          </div>
-        </div>
-      </div>
+  // Subcategorías de la categoría elegida (para los filtros secundarios)
+  const subcategorias = useMemo(() => {
+    if (!categoriaId) return []
+    return [...new Set(productos.filter(p => p.id_categoria === categoriaId).map(p => p.subcategoria).filter(Boolean))]
+  }, [productos, categoriaId])
+
+  // Productos visibles según búsqueda, categoría y subcategoría
+  const visibles = useMemo(() => {
+    const q = normalizar(busqueda.trim())
+    return productos.filter(p =>
+      (!q || normalizar(p.nombre).includes(q) || normalizar(p.descripcion).includes(q)) &&
+      (q || !categoriaId || p.id_categoria === categoriaId) &&
+      (q || !sub || p.subcategoria === sub)
     )
-  }
+  }, [productos, busqueda, categoriaId, sub])
 
-  if (resenasScreen && prodActivo) {
-    return (
-      <div className="mn-layout">
-        <ClienteSidebar variante="mn" activo="menu" />
-        <div className="mn-main" id="main">
-          <div className="mn-resenas-wrap">
-            <div className="mn-back-btn" onClick={() => setResenasScreen(false)}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-              Volver al menú
-            </div>
-            <div className="mn-rh-header">
-              <div className="mn-rh-img">{prodActivo.i}</div>
-              <div>
-                <div className="mn-rh-name">{prodActivo.nombre}</div>
-                <div className="mn-rh-avg">
-                  <span className="mn-rh-avg-num">{getAvg(prodActivo.nombre)}</span>
-                  <span className="mn-rh-stars">{starsStr(Math.round(parseFloat(getAvg(prodActivo.nombre))))}</span>
-                </div>
-                <div className="mn-rh-count">{numResenasDe(prodActivo)} reseñas</div>
-              </div>
-            </div>
+  // Agrupados por categoría (cuando se ve "Todo" o se busca)
+  const secciones = useMemo(() =>
+    categoriasConProductos
+      .map(c => ({ ...c, productos: visibles.filter(p => p.id_categoria === c.id_categoria) }))
+      .filter(c => c.productos.length > 0),
+  [categoriasConProductos, visibles])
 
-            <div className="mn-add-resena">
-              <div className="mn-ar-title">Deja tu reseña</div>
-              <div className="mn-ar-stars">
-                {[1,2,3,4,5].map(v => (
-                  <span key={v} className="mn-ar-star" onClick={() => setArStar(v)}>
-                    {v <= arStar ? '⭐' : '☆'}
-                  </span>
-                ))}
-              </div>
-              <textarea
-                className="mn-ar-input"
-                rows="3"
-                placeholder="¿Qué te pareció este producto?"
-                value={arText}
-                onChange={e => setArText(e.target.value)}
-              />
-              <button className="mn-ar-submit" onClick={submitResena}>Publicar reseña</button>
-            </div>
-
-            <div className="mn-filter-stars">
-              {[0,5,4,3,2,1].map(v => (
-                <button
-                  key={v}
-                  className={`mn-fs-btn ${filterStar === v ? 'active' : ''}`}
-                  onClick={() => setFilterStar(v)}
-                >
-                  {v === 0 ? 'Todas' : `⭐ ${v}`}
-                </button>
-              ))}
-            </div>
-
-            {(() => {
-              const data = (resenas[prodActivo.nombre] || []).filter(r => filterStar === 0 || r.s === filterStar)
-              if (data.length === 0) return <div className="mn-no-resenas">No hay reseñas para este filtro 😕</div>
-              return data.map((r, i) => (
-                <div key={i} className="mn-resena-card">
-                  <div className="mn-resena-top">
-                    <span className="mn-resena-user">{r.u}</span>
-                    <span className="mn-resena-date">{r.f}</span>
-                  </div>
-                  <div className="mn-resena-stars">{starsStr(r.s)}</div>
-                  <div className="mn-resena-text">{r.t}</div>
-                </div>
-              ))
-            })()}
-          </div>
-        </div>
-      </div>
-    )
-  }
+  const categoriaActual = categorias.find(c => c.id_categoria === categoriaId)
 
   return (
-    <div className="mn-layout">
-      <ClienteSidebar variante="mn" activo="menu" />
-      <div className="mn-main" id="main">
-        <div className="mn-sticky">
-          <div className="mn-toprow">
-            <div>
-              <div className="mn-page-title">Nuestro menú</div>
-              <div className="mn-page-sub">Explora bebidas, alimentos y combos especiales</div>
-            </div>
-            <div className="mn-search-wrap">
-              <div className="mn-search-ico">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                </svg>
-              </div>
-              <input
-                className="mn-search-input"
-                type="text"
-                placeholder="Buscar productos, bebidas o combos..."
-                value={busqueda}
-                onChange={e => { setBusqueda(e.target.value); setShowDrop(true) }}
-                onBlur={() => setTimeout(() => setShowDrop(false), 200)}
-                onFocus={() => busqueda && setShowDrop(true)}
-              />
-              {showDrop && busqueda && (
-                <div className="mn-search-drop">
-                  {resultados.length === 0
-                    ? <div className="mn-no-res">No se encontraron productos 😕</div>
-                    : resultados.map(p => (
-                      <div key={p.id_producto} className="mn-search-item" onMouseDown={() => openFull(String(p.id_categoria))}>
-                        <div className="mn-si-icon">{p.i}</div>
-                        <div>
-                          <div className="mn-si-name">{p.nombre}</div>
-                          <div className="mn-si-cat">{p.categoria}</div>
-                        </div>
-                        <div className="mn-si-price">{Number(p.precio) > 0 ? `$${Number(p.precio).toFixed(2)}` : p.unidad}</div>
-                      </div>
-                    ))
-                  }
-                </div>
-              )}
-            </div>
-            <div className="mn-cart-btn" onClick={() => navigate('/pedido')}>
-              <div className="mn-cart-ico-wrap">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
-                  <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
-                </svg>
-                <div className="mn-cart-badge">{totalItems}</div>
-              </div>
-              <div>
-                <div className="mn-cart-lbl">Ver pedido</div>
-                <div className="mn-cart-price">${totalPrecio.toFixed(2)}</div>
-              </div>
-            </div>
-          </div>
-          <div className="mn-tabs">
-            {[
-              { k: 'menu', l: '⊞ Menú' },
-              ...secciones.map(s => ({ k: s.key, l: `${s.icono} ${s.nombre}` })),
-            ].map(t => (
-              <button
-                key={t.k}
-                className={`mn-tab ${tabActivo === t.k ? 'active' : ''}`}
-                onClick={() => t.k === 'menu' ? volverMenu() : openFull(t.k)}
-              >
-                {t.l}
+    <ClienteLayout activo="menu" conBarraAccion={totalItems > 0}>
+      <div className="cl-encabezado mn-encabezado">
+        <div>
+          <h1 className="cl-titulo">{categoriaActual && !busqueda ? categoriaActual.nombre : 'Menú'}</h1>
+          <p className="cl-subtitulo">
+            {cargando ? 'Cargando…' : `${visibles.length} ${visibles.length === 1 ? 'producto' : 'productos'}${busqueda ? ` para “${busqueda}”` : ''}`}
+          </p>
+        </div>
+        <label className="mn-buscar">
+          <Icono nombre="buscar" tamano={18} />
+          <span className="solo-lector">Buscar en el menú</span>
+          <input type="search" placeholder="Buscar en el menú…" value={busqueda} onChange={e => setBusqueda(e.target.value)} />
+          {busqueda && (
+            <button type="button" onClick={() => setBusqueda('')} aria-label="Borrar búsqueda"><Icono nombre="cerrar" tamano={16} /></button>
+          )}
+        </label>
+      </div>
+
+      {/* Filtros: quedan pegados arriba al desplazarse */}
+      <div className="mn-filtros">
+        <div className="mn-chips" role="tablist" aria-label="Categorías">
+          <button type="button" role="tab" aria-selected={!categoriaId} className={`cl-chip${!categoriaId ? ' activo' : ''}`} onClick={() => elegirCategoria(null)}>
+            Todo
+          </button>
+          {categoriasConProductos.map(c => (
+            <button key={c.id_categoria} type="button" role="tab" aria-selected={categoriaId === c.id_categoria}
+              className={`cl-chip${categoriaId === c.id_categoria ? ' activo' : ''}`} onClick={() => elegirCategoria(c.id_categoria)}>
+              <Icono nombre={iconoCategoria(c.nombre)} tamano={16} />
+              {c.nombre}
+            </button>
+          ))}
+        </div>
+        {subcategorias.length > 1 && !busqueda && (
+          <div className="mn-subchips">
+            <button type="button" className={`mn-subchip${!sub ? ' activo' : ''}`} onClick={() => setSub(null)}>Todos</button>
+            {subcategorias.map(s => (
+              <button key={s} type="button" className={`mn-subchip${sub === s ? ' activo' : ''}`} onClick={() => setSub(s)}>
+                {nombreSubcategoria(s)}
               </button>
             ))}
           </div>
-        </div>
-
-        <div className="mn-content">
-          {screen === 'menu' && (
-            <div>
-              {seccionesNormales.map(sec => (
-                <div key={sec.key} className="mn-sec-block">
-                  <div className="mn-sec-header">
-                    <div className="mn-sec-header-left">
-                      <span className="mn-sec-icon">{sec.icono}</span>
-                      <span className="mn-sec-title">{sec.nombre}</span>
-                      <span className="mn-sec-popular">· más populares</span>
-                    </div>
-                    <div className="mn-ver-mas" onClick={() => openFull(sec.key)}>Ver todos ›</div>
-                  </div>
-                  <div className="mn-grid-horiz">
-                    {sec.prods.slice(0, 4).map(p => renderCard(p))}
-                  </div>
-                </div>
-              ))}
-
-              {seccionPromos && seccionPromos.prods.length > 0 && (
-                <div className="mn-sec-block">
-                  <div className="mn-sec-header">
-                    <div className="mn-sec-header-left">
-                      <span className="mn-sec-icon">🏷️</span>
-                      <span className="mn-sec-title">Promociones</span>
-                    </div>
-                    <div className="mn-ver-mas" onClick={() => openFull(seccionPromos.key)}>Ver todos ›</div>
-                  </div>
-                  <div className="mn-grid-horiz">
-                    {seccionPromos.prods.slice(0, 4).map(p => renderCard(p))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {screen === 'full' && secActual && (
-            <div>
-              <div className="mn-back-btn" onClick={volverMenu}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="15 18 9 12 15 6"/>
-                </svg>
-                Volver al menú
-              </div>
-              <div className="mn-full-header">
-                <div className="mn-full-icon">{secActual.icono}</div>
-                <div>
-                  <div className="mn-full-name">{secActual.nombre}</div>
-                  <div className="mn-full-sub">{secActual.prods.length} productos disponibles</div>
-                </div>
-              </div>
-              {chipsActual.length > 1 && (
-                <div className="mn-chips">
-                  {chipsActual.map(c => (
-                    <div
-                      key={c.k}
-                      className={`mn-chip ${chipActivo === c.k ? 'active' : ''}`}
-                      onClick={() => setChipActivo(c.k)}
-                    >
-                      {c.l}
-                    </div>
-                  ))}
-                </div>
-              )}
-              <div className="mn-grid-horiz">
-                {prodsFull.map(p => renderCard(p))}
-              </div>
-            </div>
-          )}
-        </div>
+        )}
       </div>
-    </div>
+
+      {error && <div className="cl-alerta cl-alerta-error">{error}</div>}
+
+      {cargando ? (
+        <div className="mn-grid">{[1, 2, 3, 4, 5, 6, 7, 8].map(i => <div key={i} className="cl-esqueleto" style={{ height: 300 }} />)}</div>
+      ) : visibles.length === 0 && !error ? (
+        <div className="cl-tarjeta cl-vacio">
+          <div className="cl-vacio-icono"><Icono nombre="buscar" tamano={32} /></div>
+          <h2>No encontramos productos</h2>
+          <p>Prueba con otra palabra o revisa todas las categorías.</p>
+          <button type="button" className="cl-btn cl-btn-secundario" onClick={() => elegirCategoria(null)}>Ver todo el menú</button>
+        </div>
+      ) : categoriaId && !busqueda ? (
+        <div className="mn-grid">{visibles.map(p => <TarjetaProducto key={p.id_producto} producto={p} />)}</div>
+      ) : (
+        secciones.map(c => (
+          <section key={c.id_categoria} className="mn-seccion">
+            <div className="mn-seccion-cab">
+              <h2><Icono nombre={iconoCategoria(c.nombre)} tamano={22} /> {c.nombre}</h2>
+              {!busqueda && (
+                <button type="button" className="cl-btn cl-btn-texto" onClick={() => elegirCategoria(c.id_categoria)}>
+                  Ver {c.productos.length} <Icono nombre="flechaDer" tamano={16} />
+                </button>
+              )}
+            </div>
+            <div className="mn-grid">
+              {(busqueda ? c.productos : c.productos.slice(0, 8)).map(p => <TarjetaProducto key={p.id_producto} producto={p} />)}
+            </div>
+          </section>
+        ))
+      )}
+
+      {totalItems > 0 && (
+        <BarraAccionMovil
+          etiqueta={`${totalItems} ${totalItems === 1 ? 'producto' : 'productos'}`}
+          total={totalPrecio}
+          textoBoton="Ver carrito"
+          onClick={() => navigate('/pedido')}
+        />
+      )}
+    </ClienteLayout>
   )
 }
-
-export default Menu

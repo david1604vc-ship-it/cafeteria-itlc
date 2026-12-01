@@ -165,8 +165,8 @@ function RestablecerPassword() {
                 <EyeIcon open={showPass2}/>
               </button>
             </div>
-            {passwordsMatch   && <p style={{ color:'#00BCD4', fontSize:'12px', marginTop:'4px' }}>✓ Las contraseñas coinciden</p>}
-            {passwordsMismatch && <p style={{ color:'#ef5350', fontSize:'12px', marginTop:'4px' }}>✗ Las contraseñas no coinciden</p>}
+            {passwordsMatch   && <p style={{ color:'#00BCD4', fontSize:'12px', marginTop:'4px' }}>Las contraseñas coinciden</p>}
+            {passwordsMismatch && <p style={{ color:'#ef5350', fontSize:'12px', marginTop:'4px' }}>Las contraseñas no coinciden</p>}
           </div>
 
           {error && <p style={{ color: '#ef5350', fontSize: '13px', marginBottom: '12px' }}>{error}</p>}
