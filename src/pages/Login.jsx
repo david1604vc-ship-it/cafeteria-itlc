@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api/axios'
+import { rutaInicioPorRol } from '../utils/sesion'
 import './Login.css'
 
 function EyeIcon({ open }) {
@@ -54,11 +55,8 @@ function Login() {
       localStorage.setItem('token', res.data.token)
       localStorage.setItem('usuario', JSON.stringify(res.data.usuario))
 
-      if (res.data.usuario.rol === 'administrador') {
-        navigate('/admin')
-      } else {
-        navigate('/home')
-      }
+      // Cada rol entra a su propia pantalla (admin, cocina, caja o cliente)
+      navigate(rutaInicioPorRol(res.data.usuario.rol))
     } catch (err) {
       setErrorLogin(err.response?.data?.mensaje || 'Error al iniciar sesión')
     } finally {

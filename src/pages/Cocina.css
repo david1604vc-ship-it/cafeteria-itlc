@@ -1,0 +1,85 @@
+/* =====================================================================
+   Cocina.css — Tablero de la cocina
+   Pensado para verse de lejos en una tablet o monitor: textos grandes,
+   botones grandes y colores que se distinguen rápido.
+   ===================================================================== */
+
+.co-tablero { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+
+.co-columna { background: #e9f1f2; border-radius: 18px; padding: 14px; min-height: 240px; }
+.co-col-nuevos { background: #fff6e6; }
+.co-col-preparando { background: #e7f6f8; }
+.co-columna-titulo {
+  display: flex; align-items: center; gap: 8px;
+  margin: 2px 4px 14px; font-size: 15px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em; color: var(--ps-texto);
+  font-family: var(--ps-fuente);
+}
+.co-columna-num {
+  min-width: 26px; height: 26px; padding: 0 8px; border-radius: 13px;
+  display: inline-grid; place-items: center;
+  background: var(--ps-texto); color: #fff; font-size: 13px;
+}
+.co-columna-vacia { padding: 40px 12px; text-align: center; color: var(--ps-texto-2); font-size: 14px; }
+.co-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+
+/* ── Tarjeta de pedido ── */
+.co-tarjeta {
+  display: flex; flex-direction: column;
+  background: #fff; border-radius: var(--ps-radio);
+  border: 1px solid var(--ps-borde); border-top: 5px solid #f0a020;
+  box-shadow: var(--ps-sombra); overflow: hidden;
+}
+.co-preparando { border-top-color: var(--ps-primario); }
+.co-recien { animation: co-llega 1.2s ease-out 2; }
+@keyframes co-llega {
+  0%   { box-shadow: 0 0 0 0 rgba(240, 160, 32, 0.7); transform: scale(1.02); }
+  100% { box-shadow: 0 0 0 14px rgba(240, 160, 32, 0); transform: scale(1); }
+}
+
+.co-tarjeta-cab { display: flex; justify-content: space-between; gap: 10px; padding: 14px 16px 10px; }
+.co-folio { font-size: 26px; font-weight: 800; letter-spacing: -0.01em; line-height: 1; }
+.co-cliente { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; font-size: 14px; color: var(--ps-texto-2); font-weight: 500; }
+
+.co-espera {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 56px; padding: 6px 8px; border-radius: 12px; line-height: 1;
+}
+.co-espera-min { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.co-espera-lbl { font-size: 11px; font-weight: 600; margin-top: 2px; }
+.co-espera-verde { background: var(--ps-ok-suave); color: var(--ps-ok); }
+.co-espera-ambar { background: var(--ps-aviso-suave); color: var(--ps-aviso); }
+.co-espera-rojo  { background: var(--ps-peligro-suave); color: var(--ps-peligro); animation: co-parpadeo 1.6s ease-in-out infinite; }
+@keyframes co-parpadeo { 50% { opacity: 0.6; } }
+
+.co-productos { list-style: none; margin: 0; padding: 4px 16px 12px; display: flex; flex-direction: column; gap: 8px; }
+.co-productos li { display: flex; align-items: baseline; gap: 10px; font-size: 17px; line-height: 1.3; }
+.co-cant { min-width: 38px; font-weight: 800; font-size: 19px; color: var(--ps-primario-hover); font-variant-numeric: tabular-nums; }
+.co-nombre { font-weight: 600; color: var(--ps-texto); }
+
+.co-nota {
+  margin: 0 16px 12px; padding: 10px 12px; border-radius: 10px;
+  background: #fff8c5; border: 1px solid #f0dc6a; color: #5c4a00;
+  font-size: 15px; line-height: 1.4;
+}
+
+.co-tarjeta-pie { margin-top: auto; padding: 12px 16px 16px; border-top: 1px dashed var(--ps-borde); display: flex; flex-direction: column; gap: 10px; }
+.co-meta { font-size: 13px; color: var(--ps-texto-2); }
+
+/* Las pestañas solo existen en celular */
+.co-pestanas { display: none; margin-bottom: 14px; }
+
+@media (max-width: 1024px) {
+  .co-lista { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .co-pestanas { display: flex; }
+  .co-pestanas .ps-pildora { flex: 1; justify-content: center; }
+  .co-tablero { grid-template-columns: 1fr; }
+  .co-ver-nuevos .co-col-preparando,
+  .co-ver-preparando .co-col-nuevos { display: none; }
+  .co-columna { padding: 10px; min-height: 0; }
+  .co-columna-titulo { display: none; }
+  .co-folio { font-size: 24px; }
+}

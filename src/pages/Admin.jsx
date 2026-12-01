@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import api from '../api/axios'
-import { cerrarSesion } from '../utils/sesion'
+import { cerrarSesion, usuarioActual } from '../utils/sesion'
 import BarraInferior from '../components/BarraInferior'
 
 // Opciones de la barra inferior en celular (mismas que el menú lateral)
@@ -198,11 +199,110 @@ function ModalProducto({ inicial, categorias, onCerrar, onGuardado }) {
   )
 }
 
+// ── Modal de usuario (crear) ──────────────────────────────────────────────
+// El administrador crea aquí las cuentas del personal (cocina, cajero) y de
+// otros administradores. Los clientes normalmente se registran solos.
+
+const ROLES_OPCIONES = [
+  { id: 3, nombre: 'cocina',        texto: 'Cocina',        desc: 'Ve los pedidos por preparar y los marca como listos' },
+  { id: 4, nombre: 'cajero',        texto: 'Cajero',        desc: 'Cobra, entrega, vende en mostrador y hace el corte' },
+  { id: 1, nombre: 'administrador', texto: 'Administrador', desc: 'Acceso total: usuarios, productos e historial' },
+  { id: 2, nombre: 'cliente',       texto: 'Cliente',       desc: 'Pide desde la app' },
+]
+
+const USUARIO_VACIO = { nombre: '', apellido: '', telefono: '', contrasena: '', id_rol: 3 }
+
+function ModalUsuario({ onCerrar, onGuardado }) {
+  const [form, setForm] = useState(USUARIO_VACIO)
+  const [verPass, setVerPass] = useState(false)
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState('')
+  const set = (k, v) => setForm(prev => ({ ...prev, [k]: v }))
+
+  const guardar = async () => {
+    // Validación rápida aquí; el backend vuelve a validar todo
+    if (form.nombre.trim().length < 2 || form.apellido.trim().length < 2) return setError('Escribe nombre y apellido')
+    if (!/^[0-9]{10}$/.test(form.telefono)) return setError('El teléfono debe tener 10 dígitos')
+    if (form.contrasena.length < 8 || !/[a-zA-Z]/.test(form.contrasena) || !/[0-9]/.test(form.contrasena)) {
+      return setError('La contraseña debe tener mínimo 8 caracteres, con letras y números')
+    }
+    setGuardando(true)
+    setError('')
+    try {
+      const { data } = await api.post('/usuarios', { ...form, nombre: form.nombre.trim(), apellido: form.apellido.trim() })
+      onGuardado(data.mensaje)
+    } catch (err) {
+      setError(err.response?.data?.mensaje || 'Error al crear el usuario')
+      setGuardando(false)
+    }
+  }
+
+  return (
+    <div className="ad-modal-overlay" onClick={onCerrar}>
+      <div className="ad-modal" onClick={e => e.stopPropagation()}>
+        <div className="ad-modal-header">
+          <span className="ad-modal-title">👤 Nuevo usuario</span>
+          <button className="ad-modal-close" onClick={onCerrar}>✕</button>
+        </div>
+        <div className="ad-modal-body">
+          <div className="ad-field ad-field-full" style={{ marginBottom: 14 }}>
+            <span>Rol *</span>
+            <div className="ad-roles">
+              {ROLES_OPCIONES.map(r => (
+                <button key={r.id} type="button"
+                  className={`ad-rol-opcion ad-rol-${r.nombre}${form.id_rol === r.id ? ' activo' : ''}`}
+                  onClick={() => set('id_rol', r.id)}>
+                  <strong>{r.texto}</strong>
+                  <small>{r.desc}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="ad-form-grid">
+            <label className="ad-field">
+              <span>Nombre *</span>
+              <input type="text" maxLength={50} value={form.nombre} onChange={e => set('nombre', e.target.value)} placeholder="Ej: María" />
+            </label>
+            <label className="ad-field">
+              <span>Apellido *</span>
+              <input type="text" maxLength={50} value={form.apellido} onChange={e => set('apellido', e.target.value)} placeholder="Ej: López" />
+            </label>
+            <label className="ad-field">
+              <span>Teléfono (es su usuario) *</span>
+              <input type="tel" inputMode="numeric" maxLength={10} value={form.telefono}
+                onChange={e => set('telefono', e.target.value.replace(/\D/g, ''))} placeholder="10 dígitos" />
+            </label>
+            <label className="ad-field">
+              <span>Contraseña inicial *</span>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <input type={verPass ? 'text' : 'password'} maxLength={64} value={form.contrasena}
+                  onChange={e => set('contrasena', e.target.value)} placeholder="Mín. 8, letras y números" style={{ flex: 1 }} />
+                <button type="button" className="ad-btn-secondary" onClick={() => setVerPass(v => !v)}>{verPass ? 'Ocultar' : 'Ver'}</button>
+              </div>
+            </label>
+          </div>
+          <p className="ad-ayuda">La persona entra con su teléfono y esta contraseña. Puede cambiarla con “¿Olvidaste tu contraseña?”.</p>
+          {error && <div className="ad-form-error">{error}</div>}
+        </div>
+        <div className="ad-modal-footer">
+          <button className="ad-btn-secondary" onClick={onCerrar} disabled={guardando}>Cancelar</button>
+          <button className="ad-btn-primary" onClick={guardar} disabled={guardando}>{guardando ? 'Creando...' : 'Crear usuario'}</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function Admin() {
   const [screen, setScreen] = useState('dashboard')
   const [usuarios, setUsuarios] = useState([])
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
+  const [modalUsuario, setModalUsuario] = useState(false)
+  const [filtroRol, setFiltroRol] = useState('todos')
+  const [avisoUsuarios, setAvisoUsuarios] = useState('')
+  const navigate = useNavigate()
+  const yo = usuarioActual()
 
   // Stats del dashboard
   const [stats, setStats] = useState(null)
@@ -265,8 +365,8 @@ function Admin() {
     try {
       await api.put(`/usuarios/${id}/estado`, { activo: activo ? 0 : 1 })
       cargarUsuarios()
-    } catch {
-      alert('Error al cambiar estado')
+    } catch (err) {
+      alert(err.response?.data?.mensaje || 'Error al cambiar estado')
     }
   }
 
@@ -284,10 +384,27 @@ function Admin() {
     try {
       await api.delete(`/usuarios/${id}`)
       cargarUsuarios()
-    } catch {
-      alert('Error al eliminar usuario')
+    } catch (err) {
+      // P. ej. "tiene pedidos registrados, desactívalo en su lugar"
+      alert(err.response?.data?.mensaje || 'Error al eliminar usuario')
     }
   }
+
+  const cambiarRol = async (u, id_rol) => {
+    const rol = ROLES_OPCIONES.find(r => r.id === id_rol)
+    if (!window.confirm(`¿Cambiar a ${u.nombre} ${u.apellido} al rol "${rol.texto}"?`)) return
+    try {
+      const { data } = await api.put(`/usuarios/${u.id_usuario}/rol`, { id_rol })
+      setAvisoUsuarios(data.mensaje)
+      cargarUsuarios()
+    } catch (err) {
+      alert(err.response?.data?.mensaje || 'Error al cambiar el rol')
+    }
+  }
+
+  const usuariosFiltrados = filtroRol === 'todos' ? usuarios
+    : filtroRol === 'personal' ? usuarios.filter(u => u.rol !== 'cliente')
+    : usuarios.filter(u => u.rol === 'cliente')
 
   const cargarProductos = async () => {
     setCargando(true)
@@ -397,8 +514,10 @@ function Admin() {
                 { icon: '👥', label: 'Usuarios', screen: 'usuarios' },
                 { icon: '🛍️', label: 'Productos', screen: 'productos' },
                 { icon: '🕐', label: 'Historial', screen: 'historial' },
+                { icon: '👨‍🍳', label: 'Pantalla de cocina', ruta: '/cocina' },
+                { icon: '💵', label: 'Pantalla de caja', ruta: '/caja' },
               ].map(a => (
-                <div key={a.screen} className="ad-acceso" onClick={() => goTo(a.screen)}>
+                <div key={a.screen || a.ruta} className="ad-acceso" onClick={() => a.ruta ? navigate(a.ruta) : goTo(a.screen)}>
                   <div className="ad-acceso-icon">{a.icon}</div>
                   <div className="ad-acceso-label">{a.label}</div>
                 </div>
@@ -411,8 +530,18 @@ function Admin() {
         {screen === 'usuarios' && (
           <div>
             <div className="ad-page-header">
-              <div><div className="ad-page-title">Gestión de usuarios</div></div>
+              <div>
+                <div className="ad-page-title">Gestión de usuarios</div>
+                <div className="ad-page-sub">Crea las cuentas de cocina y caja, y asigna roles</div>
+              </div>
+              <button className="ad-btn-primary" onClick={() => setModalUsuario(true)}>+ Nuevo usuario</button>
             </div>
+            <div className="ad-filtros-rol">
+              {[['todos', 'Todos'], ['personal', 'Personal'], ['clientes', 'Clientes']].map(([k, t]) => (
+                <button key={k} type="button" className={`ad-filtro-rol${filtroRol === k ? ' activo' : ''}`} onClick={() => setFiltroRol(k)}>{t}</button>
+              ))}
+            </div>
+            {avisoUsuarios && <p className="ad-aviso-ok">{avisoUsuarios}</p>}
             {error && <p style={{ color: '#ef5350', marginBottom: '12px', fontSize: '13px' }}>{error}</p>}
             {cargando ? (
               <p style={{ color: '#9abdc1', fontSize: '13px' }}>Cargando usuarios...</p>
@@ -425,17 +554,29 @@ function Admin() {
                       <th>ID</th>
                       <th>Nombre</th>
                       <th>Teléfono</th>
+                      <th>Rol</th>
                       <th>Estado</th>
                       <th>Intentos</th>
                       <th>Acciones</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {usuarios.map(u => (
+                    {usuariosFiltrados.map(u => (
                       <tr key={u.id_usuario}>
                         <td>{u.id_usuario}</td>
-                        <td>{u.nombre} {u.apellido}</td>
+                        <td>{u.nombre} {u.apellido}{u.id_usuario === yo?.id_usuario && <span className="ad-tu"> (tú)</span>}</td>
                         <td>{u.telefono}</td>
+                        <td>
+                          <select
+                            className={`ad-rol-select ad-rol-${u.rol}`}
+                            value={u.id_rol}
+                            disabled={u.id_usuario === yo?.id_usuario}
+                            title={u.id_usuario === yo?.id_usuario ? 'No puedes cambiar tu propio rol' : 'Cambiar rol'}
+                            onChange={e => cambiarRol(u, Number(e.target.value))}
+                          >
+                            {ROLES_OPCIONES.map(r => <option key={r.id} value={r.id}>{r.texto}</option>)}
+                          </select>
+                        </td>
                         <td>
                           <span className={`ad-badge ${u.activo ? 'ad-badge-activo' : 'ad-badge-inactivo'}`}>
                             {u.activo ? 'Activo' : 'Inactivo'}
@@ -658,6 +799,14 @@ function Admin() {
         )}
 
       </div>
+
+      {/* Modal de nuevo usuario */}
+      {modalUsuario && (
+        <ModalUsuario
+          onCerrar={() => setModalUsuario(false)}
+          onGuardado={(msg) => { setModalUsuario(false); setAvisoUsuarios(msg); cargarUsuarios() }}
+        />
+      )}
 
       {/* Modal de producto */}
       {modalProducto && (
