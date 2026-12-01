@@ -18,8 +18,9 @@
 import { Link, useNavigate } from 'react-router-dom'
 import Icono from './Icono'
 import BarraInferior from './BarraInferior'
+import MenuCuenta from './MenuCuenta'
 import { useCart } from '../context/CartContext'
-import { cerrarSesion, usuarioActual } from '../utils/sesion'
+import { cerrarSesion } from '../utils/sesion'
 import { dinero } from '../utils/formato'
 import './ClienteLayout.css'
 
@@ -44,7 +45,6 @@ export function Logo() {
 export default function ClienteLayout({ activo, conBarraAccion = false, children }) {
   const navigate = useNavigate()
   const { totalItems, totalPrecio } = useCart()
-  const usuario = usuarioActual()
 
   // Barra de navegación inferior (solo se ve en celular)
   const movil = [
@@ -78,14 +78,7 @@ export default function ClienteLayout({ activo, conBarraAccion = false, children
               </span>
               <span className="cl-carrito-total">{totalItems > 0 ? dinero(totalPrecio) : 'Carrito'}</span>
             </Link>
-            <div className="cl-usuario">
-              <span className="cl-avatar" title={`${usuario?.nombre || ''} ${usuario?.apellido || ''}`}>
-                {(usuario?.nombre || '?').charAt(0).toUpperCase()}
-              </span>
-              <button type="button" className="cl-salir" onClick={() => cerrarSesion()} title="Cerrar sesión" aria-label="Cerrar sesión">
-                <Icono nombre="salir" tamano={18} />
-              </button>
-            </div>
+            <MenuCuenta />
           </div>
         </div>
       </header>
